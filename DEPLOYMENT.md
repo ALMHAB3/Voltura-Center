@@ -13,8 +13,11 @@ under `/api`, Postgres/Auth/Storage on Supabase. One domain, one origin.
 5. Authentication > URL Configuration:
    - Site URL: `https://www.volturacenter.ly`
    - Redirect URLs: `https://www.volturacenter.ly/**` (plus `/account`, `/reset-password`)
-6. Authentication > Providers > Email: enable "Confirm email". Add custom SMTP
-   (the built-in sender is for testing only and heavily rate-limited).
+6. Authentication > Providers > Email: enable "Confirm email" and keep "Email OTP Length" at 6.
+   Add custom SMTP (the built-in sender is for testing only and heavily rate-limited).
+6b. Authentication > Emails > "Confirm sign up": subject `رمز التحقق | Voltura Center verification code`,
+   and paste the body from `supabase/03-email-template-confirm-signup.html`. It must contain
+   `{{ .Token }}` - this is the code customers type on the sign-up screen.
 7. Register on the site with the admin email, confirm it, then it will have admin
    access via `ADMIN_EMAILS`.
 
@@ -68,3 +71,11 @@ NOT migrated - re-upload them from Admin > Products.
 Vercel runs only `pnpm --filter @workspace/voltura-center run build`. Full type checking
 (`pnpm run build` at the repo root) needs the shared libs compiled first and is meant
 for local/CI use, not for the production deploy.
+
+
+## Sign-up flow
+`/sign-up` asks for full name, phone (Libyan mobile, 09XXXXXXXX), city, email, password and
+password confirmation. Supabase then emails a 6-digit code; the customer types it on the
+verification screen (with resend after 60 s). After verification the name, phone and city are saved
+to the customer profile automatically, so checkout works right away. Without step 6b the email
+contains only a link and no code - the code screen would have nothing to verify.

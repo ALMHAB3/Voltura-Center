@@ -29,60 +29,13 @@ import {
 } from '@/pages/admin';
 import { btnPrimary, inputCls } from '@/lib/util';
 import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { AuthWrap } from '@/components/auth-shell';
+import { authErrorMessage } from '@/lib/auth-errors';
+import SignUpFlow from '@/pages/sign-up-flow';
 
 const queryClient = new QueryClient();
 
 const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
-
-function AuthWrap({ children }: { children: ReactNode }) {
-  return (
-    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-foreground px-4 py-10">
-      <div aria-hidden className="pointer-events-none absolute -top-40 start-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
-      <div aria-hidden className="pointer-events-none absolute -bottom-40 end-0 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
-      <div className="relative z-10 flex w-full flex-col items-center">{children}</div>
-    </div>
-  );
-}
-
-type Translate = (ar: string, en: string) => string;
-
-/** Turns a Supabase/network error into a clear, specific message for the customer. */
-function authErrorMessage(err: unknown, t: Translate): string {
-  const e = (err ?? {}) as { code?: string; status?: number; message?: string };
-  const code = e.code ?? '';
-  const msg = (e.message ?? '').toLowerCase();
-  if (msg.includes('must be configured') || msg.includes('invalid api key') || code === 'bad_jwt') {
-    return t('إعدادات الاتصال بالخادم غير صحيحة. يرجى التواصل مع إدارة الموقع.', 'The server connection is not configured correctly. Please contact the site administrator.');
-  }
-  if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
-    return t('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.', 'Could not reach the server. Check your connection and try again.');
-  }
-  if (code === 'invalid_credentials' || msg.includes('invalid login')) {
-    return t('البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'Incorrect email or password.');
-  }
-  if (code === 'email_not_confirmed' || msg.includes('not confirmed')) {
-    return t('يرجى تأكيد بريدك الإلكتروني أولاً من الرسالة التي وصلتك.', 'Please confirm your email first using the message we sent you.');
-  }
-  if (code === 'user_already_exists' || msg.includes('already registered')) {
-    return t('هذا البريد مسجل مسبقاً. جرّب تسجيل الدخول.', 'This email is already registered. Try signing in.');
-  }
-  if (code === 'weak_password' || msg.includes('password should')) {
-    return t('كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام وحروف.', 'Password is too weak. Use at least 8 characters with letters and numbers.');
-  }
-  if (code === 'email_address_invalid' || code === 'validation_failed') {
-    return t('عنوان البريد الإلكتروني غير صالح.', 'The email address is not valid.');
-  }
-  if (code === 'signup_disabled') {
-    return t('إنشاء الحسابات متوقف حالياً.', 'Sign-ups are currently disabled.');
-  }
-  if (code.includes('rate_limit') || e.status === 429) {
-    return t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.', 'Too many attempts. Please wait a little and try again.');
-  }
-  if (msg.includes('sending') && msg.includes('email')) {
-    return t('تم إنشاء الحساب لكن تعذر إرسال رسالة التأكيد. حاول لاحقاً أو تواصل معنا.', 'Could not send the confirmation email. Please try again later or contact us.');
-  }
-  return t('تعذر إكمال العملية. تحقق من البريد وكلمة المرور ثم حاول مجدداً.', 'Could not complete this request. Check your email and password, then try again.');
-}
 
 function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' | 'recover' }) {
   const { t } = useLang();
@@ -269,7 +222,7 @@ function SupabaseProviderWithRoutes() {
               <Route path="/account" component={AccountPage} />
               <Route path="/admin/login" component={AdminLogin} />
               <Route path="/sign-in/*?" component={() => <AuthForm mode="sign-in" />} />
-              <Route path="/sign-up/*?" component={() => <AuthForm mode="sign-up" />} />
+              <Route path="/sign-up/*?" component={SignUpFlow} />
               <Route path="/forgot-password" component={() => <AuthForm mode="recover" />} />
               <Route path="/reset-password" component={ResetPasswordPage} />
               <Route path="/admin" component={AdminSummaryPage} />
