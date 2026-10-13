@@ -91,7 +91,8 @@ router.get("/rewards", lookupLimit, async (req, res): Promise<void> => {
   const phone = parsed.success ? normalizePhone(parsed.data.phone) : null;
   if (!phone) { res.status(400).json({ error: "Enter a valid Libyan mobile number." }); return; }
   const [summary] = await db.select({
-    points: sql<number>`coalesce(sum(${ordersTable.totalPrice}),0)::int`,
+    // One point per completed order.
+    points: sql<number>`count(*)::int`,
     completedOrders: sql<number>`count(*)::int`,
   }).from(ordersTable).where(and(eq(ordersTable.phone, phone), eq(ordersTable.status, "completed")));
   res.set("Cache-Control", "no-store");

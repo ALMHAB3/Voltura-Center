@@ -22,7 +22,7 @@ under `/api`, Postgres/Auth/Storage on Supabase. One domain, one origin.
 1. Push this folder to a private GitHub repo (`.env` is git-ignored).
 2. Vercel > Add New Project > import the repo.
    Framework: **Other** | Root Directory: **repo root** | Node: **22.x**
-   (build/install/output are already set in `vercel.json`).
+   (build/install/output are already set in `vercel.json`; the build is the Vite build only - run `corepack pnpm run typecheck` locally if you want type checks).
 3. Settings > Environment Variables (Production, and Preview if wanted) - values
    from `.env.example`. Key points:
    - `DATABASE_URL` = **Transaction pooler** (:6543)
@@ -63,3 +63,8 @@ converts the image to optimized WebP (max 1600px), and the site serves it public
 through `/api/storage/objects/images/<id>`. Run `supabase/01-storage.sql` first or
 uploads will fail. Product photos you already had in the old Google/Replit bucket are
 NOT migrated - re-upload them from Admin > Products.
+
+## Note on type checking
+Vercel runs only `pnpm --filter @workspace/voltura-center run build`. Full type checking
+(`pnpm run build` at the repo root) needs the shared libs compiled first and is meant
+for local/CI use, not for the production deploy.

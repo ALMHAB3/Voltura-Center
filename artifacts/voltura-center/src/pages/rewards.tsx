@@ -24,7 +24,7 @@ export function RewardsCard({ phone }: { phone: string }) {
       <div className="font-mono text-xs tracking-[0.3em] text-background/50">{t('رصيد النقاط', 'POINTS BALANCE')}</div>
       <div className="mt-2 font-display text-7xl font-bold text-primary" data-testid="text-points">{(r?.points ?? 0).toLocaleString('en-US')}</div>
       <div className="mt-4 border-t border-background/15 pt-4 text-sm font-semibold text-primary" data-testid="text-points-discount">
-        {t('كل 10 نقاط = خصم 1٪', 'Every 10 points = 1% off')}
+        {t('نقطة واحدة عن كل طلب مكتمل', '1 point for every completed order')}
       </div>
       <div className="mt-3 text-sm text-background/70" data-testid="text-completed-orders">
         {t(`من ${r?.completedOrders ?? 0} طلب مكتمل`, `From ${r?.completedOrders ?? 0} completed orders`)}

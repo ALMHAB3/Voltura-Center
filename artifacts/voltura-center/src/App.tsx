@@ -28,6 +28,7 @@ import {
   AdminOrdersPage,
 } from '@/pages/admin';
 import { btnPrimary, inputCls } from '@/lib/util';
+import { Eye, EyeOff, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 
 const queryClient = new QueryClient();
 
@@ -35,10 +36,52 @@ const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
 
 function AuthWrap({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-[100dvh] items-center justify-center bg-foreground px-4 py-10">
-      {children}
+    <div className="relative flex min-h-[100dvh] items-center justify-center overflow-hidden bg-foreground px-4 py-10">
+      <div aria-hidden className="pointer-events-none absolute -top-40 start-1/2 h-96 w-96 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" />
+      <div aria-hidden className="pointer-events-none absolute -bottom-40 end-0 h-80 w-80 rounded-full bg-primary/10 blur-3xl" />
+      <div className="relative z-10 flex w-full flex-col items-center">{children}</div>
     </div>
   );
+}
+
+type Translate = (ar: string, en: string) => string;
+
+/** Turns a Supabase/network error into a clear, specific message for the customer. */
+function authErrorMessage(err: unknown, t: Translate): string {
+  const e = (err ?? {}) as { code?: string; status?: number; message?: string };
+  const code = e.code ?? '';
+  const msg = (e.message ?? '').toLowerCase();
+  if (msg.includes('must be configured') || msg.includes('invalid api key') || code === 'bad_jwt') {
+    return t('إعدادات الاتصال بالخادم غير صحيحة. يرجى التواصل مع إدارة الموقع.', 'The server connection is not configured correctly. Please contact the site administrator.');
+  }
+  if (msg.includes('failed to fetch') || msg.includes('networkerror') || msg.includes('load failed')) {
+    return t('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم حاول مجدداً.', 'Could not reach the server. Check your connection and try again.');
+  }
+  if (code === 'invalid_credentials' || msg.includes('invalid login')) {
+    return t('البريد الإلكتروني أو كلمة المرور غير صحيحة.', 'Incorrect email or password.');
+  }
+  if (code === 'email_not_confirmed' || msg.includes('not confirmed')) {
+    return t('يرجى تأكيد بريدك الإلكتروني أولاً من الرسالة التي وصلتك.', 'Please confirm your email first using the message we sent you.');
+  }
+  if (code === 'user_already_exists' || msg.includes('already registered')) {
+    return t('هذا البريد مسجل مسبقاً. جرّب تسجيل الدخول.', 'This email is already registered. Try signing in.');
+  }
+  if (code === 'weak_password' || msg.includes('password should')) {
+    return t('كلمة المرور ضعيفة. استخدم 8 أحرف على الأقل مع أرقام وحروف.', 'Password is too weak. Use at least 8 characters with letters and numbers.');
+  }
+  if (code === 'email_address_invalid' || code === 'validation_failed') {
+    return t('عنوان البريد الإلكتروني غير صالح.', 'The email address is not valid.');
+  }
+  if (code === 'signup_disabled') {
+    return t('إنشاء الحسابات متوقف حالياً.', 'Sign-ups are currently disabled.');
+  }
+  if (code.includes('rate_limit') || e.status === 429) {
+    return t('محاولات كثيرة. انتظر قليلاً ثم حاول مجدداً.', 'Too many attempts. Please wait a little and try again.');
+  }
+  if (msg.includes('sending') && msg.includes('email')) {
+    return t('تم إنشاء الحساب لكن تعذر إرسال رسالة التأكيد. حاول لاحقاً أو تواصل معنا.', 'Could not send the confirmation email. Please try again later or contact us.');
+  }
+  return t('تعذر إكمال العملية. تحقق من البريد وكلمة المرور ثم حاول مجدداً.', 'Could not complete this request. Check your email and password, then try again.');
 }
 
 function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' | 'recover' }) {
@@ -46,6 +89,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' | 'recover' }) {
   const [, setLocation] = useLocation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -56,6 +100,7 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' | 'recover' }) {
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setError('');
     setNotice('');
     setBusy(true);
@@ -82,34 +127,54 @@ function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' | 'recover' }) {
           setLocation(destination);
         }
       }
-    } catch {
-      setError(t('تعذر إكمال العملية. تحقق من البريد وكلمة المرور ثم حاول مجدداً.', 'Could not complete this request. Check your email and password, then try again.'));
+    } catch (err) {
+      setError(authErrorMessage(err, t));
     } finally {
       setBusy(false);
     }
   };
 
+  const title = isSignUp ? t('إنشاء حساب', 'Create account') : isRecover ? t('استعادة كلمة المرور', 'Reset password') : t('تسجيل الدخول', 'Sign in');
+  const subtitle = isSignUp ? t('انضم إلى فولتورا سنتر', 'Join Voltura Center') : isRecover ? t('أدخل بريدك لإرسال رابط الاستعادة.', 'Enter your email to receive a reset link.') : t('أهلاً بعودتك إلى فولتورا سنتر', 'Welcome back to Voltura Center');
+  const fieldIcon = 'pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground';
+
   return (
     <AuthWrap>
-      <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-2xl bg-card p-6 text-foreground" data-testid={`form-${mode}`}>
-        <div>
-          <h1 className="font-display text-2xl font-bold">{isSignUp ? t('إنشاء حساب', 'Create account') : isRecover ? t('استعادة كلمة المرور', 'Reset password') : t('تسجيل الدخول', 'Sign in')}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">{isSignUp ? t('انضم إلى فولتورا سنتر', 'Join Voltura Center') : isRecover ? t('أدخل بريدك لإرسال رابط الاستعادة.', 'Enter your email to receive a reset link.') : t('أهلاً بعودتك إلى فولتورا سنتر', 'Welcome back to Voltura Center')}</p>
+      <form onSubmit={submit} className="w-full max-w-md space-y-5 rounded-3xl border border-white/10 bg-card p-7 text-foreground shadow-2xl sm:p-9" data-testid={`form-${mode}`}>
+        <div className="space-y-3 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+            <ShieldCheck className="h-6 w-6" aria-hidden />
+          </div>
+          <div>
+            <h1 className="font-display text-2xl font-bold">{title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>
+          </div>
         </div>
         <label className="block space-y-1.5">
           <span className="text-xs font-bold text-muted-foreground">{t('البريد الإلكتروني', 'Email')}</span>
-          <input className={inputCls} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} data-testid="input-auth-email" />
+          <div className="relative">
+            <Mail className={fieldIcon} aria-hidden />
+            <input className={`${inputCls} ps-10`} type="email" inputMode="email" autoComplete="email" dir="ltr" placeholder="name@example.com" required value={email} onChange={(event) => setEmail(event.target.value)} data-testid="input-auth-email" />
+          </div>
         </label>
         {!isRecover && <label className="block space-y-1.5">
           <span className="text-xs font-bold text-muted-foreground">{t('كلمة المرور', 'Password')}</span>
-          <input className={inputCls} type="password" autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} data-testid="input-auth-password" />
+          <div className="relative">
+            <Lock className={fieldIcon} aria-hidden />
+            <input className={`${inputCls} ps-10 pe-11`} type={showPassword ? 'text' : 'password'} dir="ltr" autoComplete={isSignUp ? 'new-password' : 'current-password'} minLength={8} required value={password} onChange={(event) => setPassword(event.target.value)} data-testid="input-auth-password" />
+            <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground" aria-label={showPassword ? t('إخفاء كلمة المرور', 'Hide password') : t('إظهار كلمة المرور', 'Show password')}>
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
+          {isSignUp && <span className="block text-xs text-muted-foreground">{t('8 أحرف على الأقل.', 'At least 8 characters.')}</span>}
         </label>}
-        {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-        {notice && <p className="text-sm" role="status">{notice}</p>}
-        <button className={`${btnPrimary} w-full`} disabled={busy} data-testid="button-auth-submit">
+        {mode === 'sign-in' && <div className="-mt-2 text-end"><a className="text-xs font-bold text-foreground underline" href={`${basePath}/forgot-password`}>{t('نسيت كلمة المرور؟', 'Forgot password?')}</a></div>}
+        {error && <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" role="alert">{error}</p>}
+        {notice && <p className="rounded-xl border border-primary/40 bg-primary/10 px-3 py-2.5 text-sm" role="status">{notice}</p>}
+        <button className={`${btnPrimary} flex w-full items-center justify-center gap-2`} disabled={busy} data-testid="button-auth-submit">
+          {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {busy ? t('جارٍ الإرسال...', 'Submitting...') : isSignUp ? t('إنشاء الحساب', 'Create account') : isRecover ? t('إرسال رابط الاستعادة', 'Send reset link') : t('دخول', 'Sign in')}
         </button>
-        {mode === 'sign-in' && <a className="block text-center text-sm font-bold text-foreground underline" href={`${basePath}/forgot-password`}>{t('نسيت كلمة المرور؟', 'Forgot password?')}</a>}
         <p className="text-center text-sm text-muted-foreground">
           {isSignUp ? t('لديك حساب؟', 'Already registered?') : isRecover ? t('تذكرت كلمة المرور؟', 'Remember your password?') : t('ليس لديك حساب؟', 'Need an account?')}{' '}
           <a className="font-bold text-foreground underline" href={`${basePath}${isSignUp || isRecover ? '/sign-in' : '/sign-up'}${nextQuery(next)}`}>

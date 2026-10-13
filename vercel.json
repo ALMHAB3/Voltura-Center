@@ -2,11 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": null,
   "installCommand": "pnpm install --frozen-lockfile",
-<<<<<<< HEAD
-  "buildCommand": "pnpm --filter @workspace/voltura-center run build && rm -rf public && cp -r artifacts/voltura-center/dist/public public",
-=======
   "buildCommand": "pnpm --filter @workspace/api-server run build:vercel && pnpm --filter @workspace/voltura-center run build && rm -rf public && cp -r artifacts/voltura-center/dist/public public",
->>>>>>> f26a3b8 (Bundle API for Vercel)
   "outputDirectory": "public",
   "functions": {
     "api/**/*.mjs": {
