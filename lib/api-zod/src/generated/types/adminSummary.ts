@@ -12,5 +12,7 @@ export interface AdminSummary {
   orderCount: number;
   pendingOrderCount: number;
   revenue: number;
+  totalCost: number;
+  netProfit: number;
   recentOrders: AdminOrder[];
 }

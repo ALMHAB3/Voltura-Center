@@ -477,7 +477,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/ProductList"
+                $ref: "#/components/schemas/AdminProductList"
         "401":
           $ref: "#/components/responses/Unauthorized"
         "403":
@@ -500,7 +500,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Product"
+                $ref: "#/components/schemas/AdminProduct"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -528,7 +528,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Product"
+                $ref: "#/components/schemas/AdminProduct"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1087,6 +1087,21 @@ components:
           items: { type: string }
         createdAt: { type: string, format: date-time }
       required: [id, nameArabic, nameEnglish, descriptionArabic, descriptionEnglish, slug, sku, categoryId, brandId, categoryNameArabic, categoryNameEnglish, brandName, price, imageUrl, stock, trending, featured, tags, createdAt]
+    AdminProduct:
+      allOf:
+        - $ref: "#/components/schemas/Product"
+        - type: object
+          properties:
+            costPrice: { type: integer, minimum: 0 }
+          required: [costPrice]
+    AdminProductList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminProduct" }
+        total: { type: integer }
+      required: [items, total]
     ProductList:
       type: object
       properties:
@@ -1098,6 +1113,7 @@ components:
     ProductInput:
       type: object
       properties:
+        costPrice: { type: integer, minimum: 0 }
         nameArabic: { type: string, minLength: 1 }
         nameEnglish: { type: string, minLength: 1 }
         descriptionArabic: { type: string }
@@ -1118,6 +1134,7 @@ components:
     ProductUpdate:
       type: object
       properties:
+        costPrice: { type: integer, minimum: 0 }
         nameArabic: { type: string, minLength: 1 }
         nameEnglish: { type: string, minLength: 1 }
         descriptionArabic: { type: string }
@@ -1244,10 +1261,12 @@ components:
         orderCount: { type: integer }
         pendingOrderCount: { type: integer }
         revenue: { type: integer }
+        totalCost: { type: integer }
+        netProfit: { type: integer }
         recentOrders:
           type: array
           items: { $ref: "#/components/schemas/AdminOrder" }
-      required: [productCount, orderCount, pendingOrderCount, revenue, recentOrders]
+      required: [productCount, orderCount, pendingOrderCount, revenue, totalCost, netProfit, recentOrders]
     AdminOrderItem:
       type: object
       properties:

@@ -78,7 +78,7 @@ function Panel() {
       )}
 
       {target && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-foreground/60 p-4 backdrop-blur-sm" onClick={() => !revoke.isPending && setTarget(null)}>
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-ink/60 p-4 backdrop-blur-sm" onClick={() => !revoke.isPending && setTarget(null)}>
           <div role="alertdialog" aria-modal="true" aria-labelledby="revoke-title" onClick={(e) => e.stopPropagation()} className="w-full max-w-md space-y-4 rounded-[2rem] bg-background p-6" data-testid="dialog-revoke">
             <h2 id="revoke-title" className="font-display text-xl font-bold">{t('سحب صلاحية الإدارة', 'Revoke admin access')}</h2>
             <p className="text-sm">{t('سيفقد هذا الحساب الوصول إلى الإدارة خلال ثوانٍ:', 'This account will lose admin access within seconds:')} <span className="font-mono font-bold" dir="ltr">{target}</span></p>

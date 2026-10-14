@@ -14,7 +14,7 @@ import {
 } from '@workspace/api-client-react';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:brightness-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-5 h-11 text-sm shadow-[0_0_20px_hsl(var(--primary)/0.35)] transition active:scale-[.96] hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnDark =
   'inline-flex items-center justify-center gap-2 rounded-full bg-foreground text-background font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnGhost =
@@ -37,7 +37,7 @@ export function invalidateAll(qc: QueryClient) {
   ];
   keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
   qc.invalidateQueries({
-    predicate: (q) => String(q.queryKey[0]).startsWith('/api/products/') || String(q.queryKey[0]).startsWith('/api/orders') || String(q.queryKey[0]).startsWith('/api/rewards'),
+    predicate: (q) => String(q.queryKey[0]).startsWith('/api/products/') || String(q.queryKey[0]).startsWith('/api/orders'),
   });
 }
 
@@ -63,7 +63,7 @@ export function useSeo(title: string, description: string, image?: string | null
     set('meta[name="twitter:title"]', 'name', 'twitter:title', `${title} | Voltura Center`);
     set('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     set('meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl);
-    const privatePage = /^\/(admin|sign-in|sign-up|cart|checkout|track|account|rewards)/.test(window.location.pathname);
+    const privatePage = /^\/(admin|cart|checkout|track|account|login|register)/.test(window.location.pathname);
     set('meta[name="robots"]', 'name', 'robots', privatePage ? 'noindex, nofollow' : 'index, follow');
     if (site) {
       const href = site + import.meta.env.BASE_URL.replace(/\/$/, '') + window.location.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');
@@ -77,15 +77,6 @@ export function useSeo(title: string, description: string, image?: string | null
       set('meta[property="og:url"]', 'property', 'og:url', href);
     }
   }, [title, description, image]);
-}
-
-export function useSavedPhone() {
-  const [phone, setPhoneState] = useState(() => localStorage.getItem('voltura-phone') || '');
-  const setPhone = (p: string) => {
-    setPhoneState(p);
-    localStorage.setItem('voltura-phone', p);
-  };
-  return [phone, setPhone] as const;
 }
 
 export function useDebounced<T>(value: T, ms = 300) {

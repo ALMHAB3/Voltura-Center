@@ -11,7 +11,7 @@ export function ProductImage({ p, className = '' }: { p: Pick<Product, 'imageUrl
   const { lang } = useLang();
   const src = img(p.imageUrl);
   return (
-    <div className={`relative overflow-hidden bg-foreground ${className}`}>
+    <div className={`relative overflow-hidden bg-ink ${className}`}>
       {src ? (
         <img src={src} alt={lang === 'ar' ? p.nameArabic : p.nameEnglish} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
       ) : (

@@ -1,32 +1,76 @@
-import { Router, type IRouter } from "express";
-import { desc, eq, inArray } from "drizzle-orm";
-import { db, customerProfilesTable, ordersTable, orderItemsTable } from "@workspace/db";
-import { GetCustomerProfileResponse, SaveCustomerProfileBody, SaveCustomerProfileResponse, ListCustomerOrdersResponse } from "@workspace/api-zod";
-import { requireCustomer, verifiedCustomerEmail, type CustomerRequest } from "../middlewares/customer";
+import { Router, type IRouter, type Request, type Response, type NextFunction } from "express";
+import { rateLimit } from "express-rate-limit";
+import { eq } from "drizzle-orm";
+import { z } from "zod/v4";
+import type { User } from "@supabase/supabase-js";
+import { db, profilesTable, type ProfileRecord } from "@workspace/db";
 import { normalizePhone } from "../lib/phone";
-import { serializeOrder } from "../lib/orders";
+import { queryCustomerOrders } from "../lib/orders";
+import { getSupabaseRequestUser } from "../middlewares/supabase-auth";
+
 const router: IRouter = Router();
-router.get("/account/profile", requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
-  const email = await verifiedCustomerEmail(req.customerId!);
-  const [profile] = await db.select().from(customerProfilesTable).where(eq(customerProfilesTable.userId, req.customerId!));
-  res.set("Cache-Control", "no-store").json(GetCustomerProfileResponse.parse({
-    name: profile?.name ?? null, email: email ?? "", phone: profile?.phone ?? null, city: profile?.city ?? null,
-    complete: !!(email && profile?.name.trim() && profile?.city.trim() && normalizePhone(profile?.phone ?? "")),
-  }));
+const accountLimit = rateLimit({ windowMs: 15 * 60 * 1000, limit: 300, standardHeaders: "draft-8", legacyHeaders: false, message: { code: "rate_limited", error: "Too many requests." } });
+
+type CustomerRequest = Request & { customer?: User };
+
+/** Any signed-in Supabase user. This never grants admin access (see middlewares/admin.ts). */
+async function requireCustomer(req: CustomerRequest, res: Response, next: NextFunction): Promise<void> {
+  res.set("Cache-Control", "no-store");
+  const user = await getSupabaseRequestUser(req).catch(() => null);
+  if (!user) { res.status(401).json({ error: "Sign in to continue." }); return; }
+  req.customer = user;
+  next();
+}
+
+const Profile = z.object({
+  fullName: z.string().trim().min(2).max(80),
+  phone: z.string().trim().min(7).max(24),
+  city: z.string().trim().min(2).max(60),
 });
-router.put("/account/profile", requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
-  const parsed = SaveCustomerProfileBody.safeParse(req.body);
+
+const present = (p: ProfileRecord) => ({
+  fullName: p.fullName, phone: p.phone, email: p.email, city: p.city,
+  complete: p.fullName.length >= 2 && p.phone.length > 0 && p.city.length >= 2,
+  createdAt: p.createdAt.toISOString(),
+});
+
+/** The sign-up form stores name / phone / city in Supabase user metadata; the first request copies them into `profiles`. */
+async function ensureProfile(user: User): Promise<ProfileRecord> {
+  const [existing] = await db.select().from(profilesTable).where(eq(profilesTable.id, user.id));
+  if (existing) return existing;
+  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
+  const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+  const [created] = await db.insert(profilesTable).values({
+    id: user.id,
+    fullName: str(meta.full_name, 80),
+    phone: normalizePhone(str(meta.phone, 24)) ?? "",
+    email: (user.email ?? "").toLowerCase(),
+    city: str(meta.city, 60),
+  }).onConflictDoNothing().returning();
+  if (created) return created;
+  const [again] = await db.select().from(profilesTable).where(eq(profilesTable.id, user.id));
+  return again!;
+}
+
+router.get("/account/profile", accountLimit, requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
+  res.json(present(await ensureProfile(req.customer!)));
+});
+
+router.put("/account/profile", accountLimit, requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
+  const parsed = Profile.safeParse(req.body);
   const phone = parsed.success ? normalizePhone(parsed.data.phone) : null;
-  if (!parsed.success || !phone || parsed.data.name.trim().length < 2 || parsed.data.city.trim().length < 2) { res.status(400).json({ error: "Enter your name, city and a valid Libyan phone number." }); return; }
-  const email = await verifiedCustomerEmail(req.customerId!);
-  if (!email) { res.status(403).json({ error: "Verify your account email before completing your profile." }); return; }
-  const data = { userId: req.customerId!, name: parsed.data.name.trim(), phone, city: parsed.data.city.trim(), email };
-  const [profile] = await db.insert(customerProfilesTable).values(data).onConflictDoUpdate({ target: customerProfilesTable.userId, set: data }).returning();
-  res.set("Cache-Control", "no-store").json(SaveCustomerProfileResponse.parse({ ...profile, complete: true }));
+  if (!parsed.success) { res.status(400).json({ code: "invalid", error: "Please check your details." }); return; }
+  if (!phone) { res.status(400).json({ code: "invalid_phone", error: "Enter a valid Libyan mobile number." }); return; }
+  const user = req.customer!;
+  await ensureProfile(user);
+  const [saved] = await db.update(profilesTable)
+    .set({ fullName: parsed.data.fullName, phone, city: parsed.data.city, email: (user.email ?? "").toLowerCase() })
+    .where(eq(profilesTable.id, user.id)).returning();
+  res.json(present(saved!));
 });
-router.get("/account/orders", requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
-  const orders = await db.select().from(ordersTable).where(eq(ordersTable.userId, req.customerId!)).orderBy(desc(ordersTable.createdAt)).limit(100);
-  const items = orders.length ? await db.select().from(orderItemsTable).where(inArray(orderItemsTable.orderId, orders.map(order => order.id))) : [];
-  res.set("Cache-Control", "no-store").json(ListCustomerOrdersResponse.parse(orders.map(order => serializeOrder(order, items.filter(item => item.orderId === order.id)))));
+
+router.get("/account/orders", accountLimit, requireCustomer, async (req: CustomerRequest, res): Promise<void> => {
+  res.json(await queryCustomerOrders(req.customer!.id));
 });
+
 export default router;

@@ -26,6 +26,8 @@ import type {
   AdminIdentity,
   AdminOrder,
   AdminOrderList,
+  AdminProduct,
+  AdminProductList,
   AdminSummary,
   BadRequestResponse,
   Brand,
@@ -2180,9 +2182,9 @@ export const getListAdminProductsUrl = (params?: ListAdminProductsParams,) => {
 /**
  * @summary List products for catalog management
  */
-export const listAdminProducts = async (params?: ListAdminProductsParams, options?: Parameters<typeof customFetch>[1]): Promise<ProductList> => {
+export const listAdminProducts = async (params?: ListAdminProductsParams, options?: Parameters<typeof customFetch>[1]): Promise<AdminProductList> => {
 
-  return customFetch<ProductList>(getListAdminProductsUrl(params),
+  return customFetch<AdminProductList>(getListAdminProductsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -2257,7 +2259,7 @@ export const getCreateProductUrl = () => {
 /**
  * @summary Create a product
  */
-export const createProduct = async (productInput: ProductInput, options?: Parameters<typeof customFetch>[1]): Promise<Product> => {
+export const createProduct = async (productInput: ProductInput, options?: Parameters<typeof customFetch>[1]): Promise<AdminProduct> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -2273,7 +2275,7 @@ export const createProduct = async (productInput: ProductInput, options?: Parame
     }
     return headers;
   };
-return customFetch<Product>(getCreateProductUrl(),
+return customFetch<AdminProduct>(getCreateProductUrl(),
   {
     ...options,
     method: 'POST',
@@ -2346,7 +2348,7 @@ export const getUpdateProductUrl = (id: string,) => {
  * @summary Update a product
  */
 export const updateProduct = async (id: string,
-    productUpdate: ProductUpdate, options?: Parameters<typeof customFetch>[1]): Promise<Product> => {
+    productUpdate: ProductUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminProduct> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
     if (!h) return {};
@@ -2362,7 +2364,7 @@ export const updateProduct = async (id: string,
     }
     return headers;
   };
-return customFetch<Product>(getUpdateProductUrl(id),
+return customFetch<AdminProduct>(getUpdateProductUrl(id),
   {
     ...options,
     method: 'PATCH',

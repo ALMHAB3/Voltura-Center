@@ -23,7 +23,7 @@ export * from "./tags";
 export * from "./products";
 export * from "./orders";
 export * from "./order-items";
-export * from "./customer-profiles";
 export * from "./image-uploads";
 export * from "./image-cleanup-runs";
 export * from "./admin-access";
+export * from "./profiles";

@@ -1,91 +1,102 @@
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, Redirect } from 'wouter';
-import { useAuth } from '@/lib/supabase-auth';
-import { LogOut, ShieldCheck, RefreshCw } from 'lucide-react';
-import { useGetCustomerProfile, getGetCustomerProfileQueryKey } from '@workspace/api-client-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Check, Loader2, LogOut, PackageSearch, Radio } from 'lucide-react';
 import { Shell, PageTitle } from '@/components/shell';
-import { ProfileForm } from '@/components/profile-form';
-import { CustomerOrders } from '@/components/customer-orders';
-import { RewardsCard } from '@/pages/rewards';
-import { useLang, PHONE } from '@/lib/i18n';
-import { useIsAdmin } from '@/lib/admin-access';
-import { readNext, nextPath } from '@/lib/auth-next';
-import { btnDark, btnGhost, btnPrimary, useSeo } from '@/lib/util';
+import { CitySelect } from '@/components/city-select';
+import { CustomerOrderCard } from '@/components/customer-order-card';
+import { useLang } from '@/lib/i18n';
+import { fetchMyOrders, getProfile, saveProfile, orderErrorCode } from '@/lib/orders-api';
+import { displayPhone, toLocalPhone } from '@/lib/phone';
+import { useAuth } from '@/lib/supabase-auth';
+import { btnGhost, btnPrimary, inputCls, useSeo } from '@/lib/util';
 
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+type Tab = 'orders' | 'profile';
+
+function ProfileForm() {
+  const { t } = useLang();
+  const qc = useQueryClient();
+  const profile = useQuery({ queryKey: ['account-profile'], queryFn: getProfile, retry: false });
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [error, setError] = useState('');
+  const [saved, setSaved] = useState(false);
+  useEffect(() => {
+    if (profile.data) { setName(profile.data.fullName); setPhone(profile.data.phone ? displayPhone(profile.data.phone) : ''); setCity(profile.data.city); }
+  }, [profile.data]);
+  const save = useMutation({
+    mutationFn: () => saveProfile({ fullName: name.trim(), phone: toLocalPhone(phone)!, city: city.trim() }),
+    onSuccess: (data) => { qc.setQueryData(['account-profile'], data); setSaved(true); window.setTimeout(() => setSaved(false), 2500); },
+    onError: (e) => setError(orderErrorCode(e) === 'invalid_phone' ? t('أدخل رقم هاتف ليبي صحيحاً.', 'Enter a valid Libyan mobile number.') : t('تعذر حفظ البيانات. حاول مجدداً.', 'Could not save your details. Please try again.')),
+  });
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setError('');
+    if (name.trim().length < 2) return setError(t('أدخل اسمك الكامل.', 'Enter your full name.'));
+    if (!toLocalPhone(phone)) return setError(t('أدخل رقم هاتف ليبي صحيحاً مثل 0912345678.', 'Enter a valid Libyan mobile number, e.g. 0912345678.'));
+    if (city.trim().length < 2) return setError(t('اختر مدينتك أو اكتبها.', 'Select or type your city.'));
+    save.mutate();
+  };
+  if (profile.isLoading) return <div className="skel h-64 rounded-3xl" />;
+  if (profile.isError) return <p className="text-destructive" role="alert">{t('تعذر تحميل بياناتك.', 'Could not load your details.')} <button className="underline" onClick={() => profile.refetch()}>{t('إعادة المحاولة', 'Retry')}</button></p>;
+  return (
+    <form onSubmit={submit} noValidate className="space-y-4 rounded-3xl border border-card-border bg-card p-5 md:p-7" data-testid="form-profile">
+      <label className="block space-y-1.5"><span className="text-xs font-bold text-muted-foreground">{t('الاسم الكامل', 'Full name')}</span><input className={inputCls} value={name} onChange={(e) => setName(e.target.value)} data-testid="input-profile-name" /></label>
+      <label className="block space-y-1.5"><span className="text-xs font-bold text-muted-foreground">{t('رقم الهاتف', 'Phone number')}</span><input className={inputCls} type="tel" inputMode="numeric" dir="ltr" value={phone} onChange={(e) => setPhone(e.target.value.replace(/[^\d+٠-٩\s]/g, ''))} data-testid="input-profile-phone" /></label>
+      <label className="block space-y-1.5"><span className="text-xs font-bold text-muted-foreground">{t('البريد الإلكتروني', 'Email')}</span><input className={`${inputCls} opacity-60`} dir="ltr" value={profile.data?.email ?? ''} readOnly data-testid="input-profile-email" /></label>
+      <div className="space-y-1.5"><span className="text-xs font-bold text-muted-foreground">{t('المدينة', 'City')}</span><CitySelect value={city} onChange={setCity} testId="profile-city" /></div>
+      {error && <p className="rounded-xl border border-destructive/30 bg-destructive/10 px-3 py-2.5 text-sm text-destructive" role="alert">{error}</p>}
+      <button className={`${btnPrimary} flex w-full`} disabled={save.isPending} data-testid="button-save-profile">
+        {save.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : saved ? <Check size={16} /> : null}
+        {saved ? t('تم الحفظ', 'Saved') : t('حفظ التغييرات', 'Save changes')}
+      </button>
+    </form>
+  );
+}
+
+function MyOrders() {
+  const { t } = useLang();
+  const q = useQuery({ queryKey: ['account-orders'], queryFn: fetchMyOrders, refetchInterval: 15000, retry: false });
+  if (q.isLoading) return <div className="skel h-40 rounded-3xl" />;
+  if (q.isError) return <p className="text-destructive" role="alert">{t('تعذر تحميل طلباتك.', 'Could not load your orders.')} <button className="underline" onClick={() => q.refetch()}>{t('إعادة المحاولة', 'Retry')}</button></p>;
+  if (!q.data?.length)
+    return (
+      <div className="flex flex-col items-center gap-3 rounded-3xl border border-dashed border-border py-14 text-center" data-testid="state-no-my-orders">
+        <PackageSearch size={28} />
+        <p className="font-bold">{t('لا توجد طلبات بعد', 'No orders yet')}</p>
+        <Link href="/store" className={btnPrimary}>{t('تصفح المتجر', 'Browse the store')}</Link>
+      </div>
+    );
+  return (
+    <div className="space-y-4" data-testid="list-my-orders">
+      {q.data.map((o) => <CustomerOrderCard key={o.orderNumber} o={o} />)}
+      <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Radio size={13} className={q.isFetching ? 'animate-pulse' : ''} />{t('تتحدث الحالة تلقائياً كل 15 ثانية.', 'Status refreshes automatically every 15 seconds.')}</p>
+    </div>
+  );
+}
 
 export default function AccountPage() {
   const { t } = useLang();
   const { isLoaded, isSignedIn, signOut } = useAuth();
-  const isAdmin = useIsAdmin();
-  const next = readNext();
-  const target = nextPath(next);
-  const q = useGetCustomerProfile({ query: { queryKey: getGetCustomerProfileQueryKey(), enabled: !!isSignedIn, retry: false } });
-  useSeo(t('حسابي', 'Account'), t('بياناتك وطلباتك ونقاطك في مكان واحد.', 'Your details, orders and points in one place.'));
-  const profile = q.data;
-
-  if (!isLoaded || (isSignedIn && q.isLoading))
-    return <Shell><div className="mx-auto max-w-2xl space-y-3 px-4 py-10"><div className="skel h-24" /><div className="skel h-64" /></div></Shell>;
-
-  if (!isSignedIn)
-    return (
-      <Shell>
-        <PageTitle eyebrow={t('حسابي', 'ACCOUNT')} title={t('سجّل الدخول', 'Sign in')} />
-        <div className="mx-auto max-w-md space-y-4 px-4 text-center" data-testid="state-signed-out">
-          <p className="text-sm text-muted-foreground">{t('الحساب مطلوب لإتمام الطلب ومتابعة طلباتك ونقاطك.', 'An account is needed to place orders and follow your orders and points.')}</p>
-          <div className="flex justify-center gap-2">
-            <Link href="/sign-in" className={btnPrimary} data-testid="link-sign-in">{t('دخول', 'Sign in')}</Link>
-            <Link href="/sign-up" className={btnGhost} data-testid="link-sign-up">{t('إنشاء حساب', 'Sign up')}</Link>
-          </div>
-        </div>
-      </Shell>
-    );
-
-  if (q.isError || !profile)
-    return (
-      <Shell>
-        <div className="mx-auto flex max-w-md flex-col items-center gap-3 px-4 py-24 text-center" data-testid="state-error">
-          <p>{t('تعذر تحميل حسابك', 'Could not load your account')}</p>
-          <button onClick={() => q.refetch()} className={btnDark} data-testid="button-retry"><RefreshCw size={16} /> {t('إعادة المحاولة', 'Retry')}</button>
-        </div>
-      </Shell>
-    );
-
-  // Complete profile + an intention to continue elsewhere: go there.
-  if (profile.complete && target) return <Redirect to={target} />;
-
-  if (!profile.complete)
-    return (
-      <Shell>
-        <PageTitle eyebrow={t('خطوة أخيرة', 'ONE LAST STEP')} title={t('أكمل ملفك الشخصي', 'Complete your profile')} />
-        <div className="mx-auto max-w-md space-y-4 px-4" data-testid="state-onboarding">
-          <p className="text-sm text-muted-foreground">
-            {next === 'checkout'
-              ? t('نحتاج بياناتك مرة واحدة قبل إتمام الطلب.', 'We need your details once before you can check out.')
-              : t('نحتاج بياناتك مرة واحدة لتجهيز طلباتك.', 'We need your details once to prepare your orders.')}
-          </p>
-          <ProfileForm profile={profile} submitLabel={t('حفظ ومتابعة', 'Save and continue')} />
-        </div>
-      </Shell>
-    );
-
+  const [tab, setTab] = useState<Tab>('orders');
+  useSeo(t('حسابي', 'My account'), t('طلباتك وبياناتك الشخصية.', 'Your orders and personal details.'));
+  if (isLoaded && !isSignedIn) return <Redirect to="/login" />;
+  const tabs: [Tab, string][] = [['orders', t('طلباتي', 'My Orders')], ['profile', t('بياناتي', 'Profile')]];
   return (
     <Shell>
-      <PageTitle eyebrow={t('حسابي', 'ACCOUNT')} title={profile.name ?? t('معلوماتك', 'Your details')} />
-      <div className="mx-auto max-w-2xl space-y-8 px-4">
-        <section className="rounded-3xl border border-card-border bg-card p-5">
-          <h2 className="mb-3 font-display text-lg font-bold">{t('بياناتي', 'My details')}</h2>
-          <ProfileForm profile={profile} />
-        </section>
-        {profile.phone && <RewardsCard phone={profile.phone} />}
-        <section className="space-y-3">
-          <h2 className="font-display text-lg font-bold">{t('طلباتي', 'My orders')}</h2>
-          <CustomerOrders />
-        </section>
-        <section className="flex flex-wrap gap-2">
-          {isAdmin && <Link href="/admin" className={btnGhost} data-testid="link-account-admin"><ShieldCheck size={16} /> {t('مساحة المدير', 'Manager workspace')}</Link>}
-          <button onClick={() => signOut({ redirectUrl: basePath || '/' })} className={btnDark} data-testid="button-sign-out"><LogOut size={16} /> {t('تسجيل الخروج', 'Sign out')}</button>
-        </section>
-        <p className="text-center text-sm text-muted-foreground" dir="ltr">{t('للمساعدة', 'Need help')}: {PHONE}</p>
+      <PageTitle eyebrow={t('حسابي', 'MY ACCOUNT')} title={tab === 'orders' ? t('طلباتي', 'My Orders') : t('بياناتي', 'My Profile')} />
+      <div className="mx-auto max-w-2xl px-4">
+        <div className="mb-5 flex items-center justify-between gap-2">
+          <div className="flex gap-1.5" role="tablist">
+            {tabs.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} data-testid={`tab-${id}`}
+                className={`cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${tab === id ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>{label}</button>
+            ))}
+          </div>
+          <button onClick={() => void signOut({ redirectUrl: '/' })} className={btnGhost} data-testid="button-signout"><LogOut size={15} /> {t('خروج', 'Sign out')}</button>
+        </div>
+        {isLoaded && isSignedIn ? (tab === 'orders' ? <MyOrders /> : <ProfileForm />) : <div className="skel h-40 rounded-3xl" />}
       </div>
     </Shell>
   );

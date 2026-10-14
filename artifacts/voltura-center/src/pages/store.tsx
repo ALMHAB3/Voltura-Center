@@ -11,7 +11,7 @@ type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'newest';
 
 export default function StorePage() {
   const { t } = useLang();
-  useSeo(t('المتجر', 'Store'), t('تصفح سماعات وماوسات وكيبوردات وملحقات الألعاب بالأسعار بالدينار الليبي.', 'Browse gaming headsets, mice, keyboards and desk gear priced in LYD.'));
+  useSeo(t('المتجر', 'Store'), t('تصفح سماعات وماوسات وكيبوردات وملحقات الألعاب بالأسعار بالدينار الليبي.', 'Browse gaming headsets, mice, keyboards and accessories, priced in Libyan dinars.'));
   const initial = new URLSearchParams(window.location.search);
   const [q, setQ] = useState(initial.get('q') ?? '');
   const dq = useDebounced(q.trim());
@@ -19,7 +19,7 @@ export default function StorePage() {
     ...emptyFilters,
     categoryIds: initial.get('category') ? [initial.get('category') as string] : [],
   }));
-  const [sort, setSort] = useState<SortKey>('featured');
+  const [sort, setSort] = useState<SortKey>(() => (['featured', 'price-asc', 'price-desc', 'newest'] as const).find((k) => k === initial.get('sort')) ?? 'featured');
   const [limit, setLimit] = useState(12);
   const [open, setOpen] = useState(false);
 
@@ -65,8 +65,8 @@ export default function StorePage() {
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="h-9 cursor-pointer rounded-full border border-input bg-card px-3 text-sm font-semibold" data-testid="select-sort">
             <option value="featured">{t('المميز', 'Featured')}</option>
             <option value="newest">{t('الأحدث', 'Newest')}</option>
-            <option value="price-asc">{t('السعر: الأقل', 'Price: low to high')}</option>
-            <option value="price-desc">{t('السعر: الأعلى', 'Price: high to low')}</option>
+            <option value="price-asc">{t('السعر: من الأقل إلى الأعلى', 'Price: low to high')}</option>
+            <option value="price-desc">{t('السعر: من الأعلى إلى الأقل', 'Price: high to low')}</option>
           </select>
         </div>
         <ProductGrid

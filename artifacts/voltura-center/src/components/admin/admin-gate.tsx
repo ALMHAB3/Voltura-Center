@@ -3,7 +3,6 @@ import { Link, Redirect, useLocation } from 'wouter';
 import { useAuth } from '@/lib/supabase-auth';
 import { useAdminIdentity } from '@/lib/admin-access';
 import { LayoutDashboard, Package, Layers, Tags, Tag, ClipboardList, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
-import { ReceiptNotifications } from '@/components/admin/receipt-notifications';
 import { LangSwitch, Brand } from '@/components/shell';
 import { useLang } from '@/lib/i18n';
 import { btnGhost, btnPrimary, useSeo } from '@/lib/util';
@@ -66,25 +65,25 @@ function Inner({ title, ownerOnly, children }: { title: string; ownerOnly?: bool
   return (
     <div className="min-h-[100dvh] md:grid md:grid-cols-[15rem_1fr]">
       <AuthorizedSeo title={title} />
-      <aside className="bg-foreground text-background md:sticky md:top-0 md:h-[100dvh]">
+      <aside className="bg-ink text-ink-foreground md:sticky md:top-0 md:h-[100dvh]">
         <div className="flex items-center justify-between p-4 md:flex-col md:items-start md:gap-3 md:p-5">
-          <div className="text-background [&_span]:text-background [&_span>span]:text-background/50"><Brand size={32} /></div>
+          <div className="text-ink-foreground [&_span]:text-ink-foreground [&_span>span]:text-ink-foreground/50"><Brand size={32} /></div>
           <div className="font-mono text-[10px] tracking-[0.3em] text-primary">{t('مساحة المدير', 'MANAGER WORKSPACE')}</div>
-          <div className="flex items-center gap-2"><ReceiptNotifications /><LangSwitch dark /></div>
+          <div className="flex items-center gap-2"><LangSwitch dark /></div>
         </div>
         <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3">
           {TABS.filter((tb) => !tb.ownerOnly || isOwner).map((tb) => {
             const on = loc === tb.href;
             return (
-              <Link key={tb.id} href={tb.href} data-testid={`link-admin-${tb.id}`} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition md:rounded-xl ${on ? 'bg-primary text-primary-foreground' : 'text-background/70 hover:bg-white/10'}`}>
+              <Link key={tb.id} href={tb.href} data-testid={`link-admin-${tb.id}`} className={`flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold transition md:rounded-xl ${on ? 'bg-primary text-primary-foreground' : 'text-ink-foreground/70 hover:bg-white/10'}`}>
                 <tb.icon size={16} /> {t(tb.ar, tb.en)}
               </Link>
             );
           })}
         </nav>
         <div className="hidden space-y-1 p-3 md:absolute md:inset-x-0 md:bottom-0 md:block">
-          <div className="truncate px-4 pb-1 font-mono text-[11px] text-background/50" dir="ltr" data-testid="text-admin-email">{user?.email}</div>
-          <button onClick={out} className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-background/70 hover:bg-white/10" data-testid="button-admin-signout"><LogOut size={16} /> {t('خروج', 'Sign out')}</button>
+          <div className="truncate px-4 pb-1 font-mono text-[11px] text-ink-foreground/50" dir="ltr" data-testid="text-admin-email">{user?.email}</div>
+          <button onClick={out} className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-4 py-2.5 text-sm text-ink-foreground/70 hover:bg-white/10" data-testid="button-admin-signout"><LogOut size={16} /> {t('خروج', 'Sign out')}</button>
         </div>
       </aside>
       <main className="min-w-0 p-4 md:p-8">
@@ -101,6 +100,6 @@ function Inner({ title, ownerOnly, children }: { title: string; ownerOnly?: bool
 export function Gate({ title, ownerOnly, children }: { title: string; ownerOnly?: boolean; children: ReactNode }) {
   const { isLoaded, isSignedIn } = useAuth();
   if (!isLoaded) return <Skeleton />;
-  if (!isSignedIn) return <Redirect to="/sign-in?next=admin" />;
+  if (!isSignedIn) return <Redirect to="/admin/login" />;
   return <Inner title={title} ownerOnly={ownerOnly}>{children}</Inner>;
 }

@@ -1,81 +1,59 @@
-# Voltura Center - Production Deployment (Vercel + Supabase + volturacenter.ly)
+# Voltura Center - Production Guide (Vercel + Supabase + volturacenter.ly)
 
-Architecture: static React storefront (Vite) + Express API running as Vercel Functions
-under `/api`, Postgres/Auth/Storage on Supabase. One domain, one origin.
+Customers can **register an account** (full name, phone, email, password, city) to see "My Orders" and get auto-filled checkout, or **order as guests** with no account. Orders are tracked on `/track` (order code like VC-1024 or phone number) and a WhatsApp message with the order details opens right after checkout. The first lines below keep the original description:
+order tracking ID, and follow the order on `/track`. Only store staff sign in (at `/admin/login`).
+
+```
+Browser (React/Vite)  ──►  /api/*  (Express, Vercel Functions)  ──►  Supabase Postgres + Storage
+   /cart → /checkout → "Confirm Purchase" → POST /api/orders → tracking ID
+   /track  → GET /api/orders/track?q=<tracking ID | phone>        (auto-refresh every 15 s)
+   /admin  → GET/PATCH /api/admin/orders (staff only, Supabase login + ADMIN_EMAILS)
+```
 
 ## 1. Supabase
-1. Create a project. Copy: Project URL, publishable key, secret key, and the two
-   connection strings (Transaction pooler :6543, Session pooler :5432).
-2. SQL Editor: run `supabase/01-storage.sql` (creates private `product-images` bucket).
-3. From your computer, with `DATABASE_URL` set to the **session pooler (:5432)** string:
-   `corepack pnpm install` then `corepack pnpm --filter @workspace/db run push`
-4. SQL Editor: run `supabase/02-lock-down-public-tables.sql`.
-5. Authentication > URL Configuration:
-   - Site URL: `https://www.volturacenter.ly`
-   - Redirect URLs: `https://www.volturacenter.ly/**` (plus `/account`, `/reset-password`)
-6. Authentication > Providers > Email: enable "Confirm email" and keep "Email OTP Length" at 6.
-   Add custom SMTP (the built-in sender is for testing only and heavily rate-limited).
-6b. Authentication > Emails > "Confirm sign up": subject `رمز التحقق | Voltura Center verification code`,
-   and paste the body from `supabase/03-email-template-confirm-signup.html`. It must contain
-   `{{ .Token }}` - this is the code customers type on the sign-up screen.
-7. Register on the site with the admin email, confirm it, then it will have admin
-   access via `ADMIN_EMAILS`.
+1. Create the project; note the Project URL, publishable key, secret key and the two connection
+   strings (Transaction pooler :6543, Session pooler :5432).
+2. SQL Editor: run `supabase/01-storage.sql` (private `product-images` bucket).
+3. Create / update the tables from your computer, with `DATABASE_URL` = **session pooler (:5432)** in `.env`:
+   `corepack pnpm install` then `corepack pnpm --filter @workspace/db run push-force`
+   (`push-force` adds the new `profiles` table and the cost/profit/address/user columns).
+4. SQL Editor: run `supabase/03-migrate-order-statuses.sql` ONCE (renames old statuses approved/shipped/completed to processing/delivering/delivered and re-runs the table lock-down), then `supabase/02-lock-down-public-tables.sql` after any future `push`.
+5. Authentication > Sign In / Providers > keep **"Allow new users to sign up" ON** (customers register). Optionally turn email confirmation off for instant sign-in. Admin access is still granted ONLY to `ADMIN_EMAILS` / the admin list, never by registering.
+6. Authentication > Users > **Add user**: create the admin account (tick "Auto Confirm User").
+   Its email must equal `ADMIN_EMAILS` in Vercel. Set a strong password.
+7. Authentication > URL Configuration: Site URL `https://www.volturacenter.ly`.
 
-## 2. GitHub + Vercel
-1. Push this folder to a private GitHub repo (`.env` is git-ignored).
-2. Vercel > Add New Project > import the repo.
-   Framework: **Other** | Root Directory: **repo root** | Node: **22.x**
-   (build/install/output are already set in `vercel.json`; the build is the Vite build only - run `corepack pnpm run typecheck` locally if you want type checks).
-3. Settings > Environment Variables (Production, and Preview if wanted) - values
-   from `.env.example`. Key points:
-   - `DATABASE_URL` = **Transaction pooler** (:6543)
-   - `BASE_PATH` = `/`
-   - `SUPABASE_SECRET_KEY` server-only, never `VITE_`
-4. Deploy.
+## 2. Vercel
+Import the GitHub repo (Framework: Other, Root Directory: repo root; build settings are in `vercel.json`).
+Environment variables (Production): `DATABASE_URL` (transaction pooler :6543, Sensitive), `SUPABASE_URL`,
+`VITE_SUPABASE_URL` (base address only, no `/rest/v1`), `SUPABASE_SECRET_KEY` (Sensitive),
+`VITE_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_STORAGE_BUCKET=product-images`,
+`VITE_SUPABASE_STORAGE_BUCKET=product-images`, `ADMIN_EMAILS`, `APP_ORIGIN`, `SITE_URL`,
+`VITE_SITE_URL` (all `https://www.volturacenter.ly`), `BASE_PATH=/`.
 
-## 3. Domain: volturacenter.ly
-Vercel > Project > Settings > Domains: add `www.volturacenter.ly` (primary) and
-`volturacenter.ly` (it redirects to www via `vercel.json`).
+## 3. Domain
+Add `www.volturacenter.ly` and `volturacenter.ly` in Vercel > Settings > Domains. At the `.ly` registrar:
+A `@` -> `76.76.21.21`, CNAME `www` -> `cname.vercel-dns.com` (use Vercel's exact values if they differ).
 
-At your `.ly` registrar's DNS:
-| Type  | Name | Value                  |
-|-------|------|------------------------|
-| A     | @    | 76.76.21.21            |
-| CNAME | www  | cname.vercel-dns.com   |
+## 4. Day-to-day
+1. Open `/admin/login`, sign in, add real products (Admin > Products).
+2. New orders appear in Admin > Orders within 15 seconds with: customer name, region, phone,
+   payment method, notes, items and total.
+3. Move each order forward with the buttons: **Approve Order** -> **Handed to Delivery Company** ->
+   **Delivered** or **Returned** (Returned puts the items back in stock).
+4. Customers see every change on `/track` (tracking ID or phone number).
 
-(Vercel shows the exact values for your project - use those if they differ.)
-Do not change nameservers unless you want Vercel to manage DNS. SSL is automatic.
-`.ly` DNS changes can take a few hours to propagate.
+## 5. Go-live checklist
+- [ ] `/api/healthz` responds OK
+- [ ] Add one real product, place a real test order, check it in Admin > Orders and on `/track`, then
+      move it through the statuses (delete test orders in Supabase > Table Editor > orders afterwards)
+- [ ] Admin access works only for your admin email; a test customer account must get "Access denied" on /admin
+- [ ] Supabase keys / DB password were rotated if they were ever shared
 
-## 4. Go-live checklist
-- [ ] `https://www.volturacenter.ly/api/healthz` returns OK
-- [ ] Sign up / confirm email / log in / password reset work
-- [ ] Admin login works; upload a product image; place a test order
-- [ ] Rotate any key that was ever shared outside Vercel/Supabase dashboards
-- [ ] Optional: Vercel Cron for image cleanup (functions don't run the hourly timer)
-
-## Local development
-Copy `.env.example` to `.env`, fill values (keep `BASE_PATH=/`), then in two terminals:
-`corepack pnpm --filter @workspace/api-server run dev`
-`corepack pnpm --filter @workspace/voltura-center run dev`
-
-## Product images (how uploads work)
-Admin uploads go browser -> Supabase Storage (private `product-images` bucket, via a
-signed upload URL created by `/api/storage/uploads/request-url`). The API then
-converts the image to optimized WebP (max 1600px), and the site serves it publicly
-through `/api/storage/objects/images/<id>`. Run `supabase/01-storage.sql` first or
-uploads will fail. Product photos you already had in the old Google/Replit bucket are
-NOT migrated - re-upload them from Admin > Products.
-
-## Note on type checking
-Vercel runs only `pnpm --filter @workspace/voltura-center run build`. Full type checking
-(`pnpm run build` at the repo root) needs the shared libs compiled first and is meant
-for local/CI use, not for the production deploy.
-
-
-## Sign-up flow
-`/sign-up` asks for full name, phone (Libyan mobile, 09XXXXXXXX), city, email, password and
-password confirmation. Supabase then emails a 6-digit code; the customer types it on the
-verification screen (with resend after 60 s). After verification the name, phone and city are saved
-to the customer profile automatically, so checkout works right away. Without step 6b the email
-contains only a link and no code - the code screen would have nothing to verify.
+## Notes
+- Bank transfer: the customer is told you will contact them on WhatsApp (on the phone number they entered)
+  with the transfer details. In Admin > Orders, bank-transfer orders show a WhatsApp link next to the phone.
+  No bank details are hard-coded.
+- The generated API client in `lib/api-client-react` / `lib/api-zod` still contains unused definitions
+  for the removed account/rewards endpoints. They are not called anywhere; remove them from
+  `lib/api-spec/openapi.yaml` and run the codegen script when convenient.

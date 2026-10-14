@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, X, RefreshCw, ChevronDown, Inbox, Radio } from 'lucide-react';
 import {
@@ -7,20 +8,19 @@ import {
   useListAdminCategories, useCreateCategory, useUpdateCategory, useDeleteCategory,
   useListAdminBrands, useCreateBrand, useUpdateBrand, useDeleteBrand,
   useListAdminTags, useCreateTag, useUpdateTag, useDeleteTag,
-  useListAdminOrders, useUpdateOrderStatus, getListAdminOrdersQueryKey,
-  type Product, type AdminOrder,
+  type AdminProduct as Product,
 } from '@workspace/api-client-react';
 import { Gate } from '@/components/admin/admin-gate';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
-import { OrderCustomer } from '@/components/admin/order-customer';
-import { useLang, money, STATUS, FLOW, img } from '@/lib/i18n';
+import { OrdersPanel } from '@/components/admin/orders-panel';
+import { useLang, money, img } from '@/lib/i18n';
 import { btnDark, btnGhost, btnPrimary, inputCls, invalidateAll, useDebounced } from '@/lib/util';
 
 
 /* ---------- shared ---------- */
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
-    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-foreground/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/60 p-0 backdrop-blur-sm sm:items-center sm:p-4" onClick={onClose}>
       <div onClick={(e) => e.stopPropagation()} className="max-h-[92dvh] w-full max-w-xl overflow-y-auto rounded-t-[2rem] bg-background p-5 sm:rounded-[2rem]" data-testid="modal-admin">
         <div className="mb-4 flex items-center justify-between">
           <h2 className="font-display text-xl font-bold">{title}</h2>
@@ -85,7 +85,6 @@ export function AdminSummaryPage() {
             [t('المنتجات', 'Products'), s?.productCount ?? 0, 'products'],
             [t('الطلبات', 'Orders'), s?.orderCount ?? 0, 'orders'],
             [t('قيد الانتظار', 'Pending'), s?.pendingOrderCount ?? 0, 'pending'],
-            [t('الإيرادات', 'Revenue'), money(s?.revenue ?? 0, lang), 'revenue'],
           ].map(([l, v, id], i) => (
             <div key={String(id)} className={`rounded-3xl p-5 ${i === 2 ? 'bg-primary text-primary-foreground' : 'border border-card-border bg-card'}`} data-testid={`stat-${id}`}>
               <div className="text-xs font-bold opacity-60">{l}</div>
@@ -93,17 +92,20 @@ export function AdminSummaryPage() {
             </div>
           ))}
         </div>
-        <h2 className="mb-3 mt-8 font-display text-xl font-bold">{t('أحدث الطلبات', 'Recent orders')}</h2>
-        {s && s.recentOrders.length === 0 ? <p className="text-muted-foreground">{t('لا طلبات بعد', 'No orders yet')}</p> : (
-          <ul className="space-y-2">
-            {s?.recentOrders.map((o) => (
-              <li key={o.id} className="flex items-center justify-between gap-3 rounded-2xl border border-card-border bg-card p-4" data-testid={`row-recent-${o.id}`}>
-                <div><div className="font-mono font-bold">{o.orderNumber}</div><div className="text-sm text-muted-foreground">{o.customerName} - {o.city}</div></div>
-                <div className="text-end"><div className="font-bold">{money(o.totalPrice, lang)}</div><div className="text-xs font-bold text-accent">{t(...STATUS[o.status])}</div></div>
-              </li>
-            ))}
-          </ul>
-        )}
+        <h2 className="mb-3 mt-8 font-display text-lg font-bold">{t('تحليل الأرباح (الطلبات المسلّمة)', 'Profit analytics (delivered orders)')}</h2>
+        <div className="grid gap-3 sm:grid-cols-3" data-testid="profit-analytics">
+          {[
+            [t('إجمالي المبيعات', 'Total Sales Revenue'), s?.revenue ?? 0, 'revenue', ''],
+            [t('إجمالي تكلفة الشراء', 'Total Purchase Costs'), s?.totalCost ?? 0, 'cost', ''],
+            [t('صافي الربح', 'Net Profit'), s?.netProfit ?? 0, 'profit', 'neon'],
+          ].map(([l, v, id, tone]) => (
+            <div key={String(id)} className={`rounded-3xl p-5 ${tone ? 'border border-primary/40 bg-primary/10 shadow-[0_0_28px_hsl(var(--primary)/0.15)]' : 'border border-card-border bg-card'}`} data-testid={`stat-${id}`}>
+              <div className="text-xs font-bold opacity-60">{l}</div>
+              <div className={`mt-2 font-display text-2xl font-bold md:text-3xl ${tone && Number(v) < 0 ? 'text-destructive' : tone ? 'text-primary' : ''}`}>{money(Number(v), lang)}</div>
+            </div>
+          ))}
+        </div>
+        <Link href="/admin/orders" className={`${btnPrimary} mt-8`} data-testid="link-view-orders">{t('إدارة الطلبات', 'Manage orders')}</Link>
       </ListState>
     </Gate>
   );
@@ -232,9 +234,9 @@ export function AdminTagsPage() {
 /* ---------- products ---------- */
 interface PForm {
   nameArabic: string; nameEnglish: string; descriptionArabic: string; descriptionEnglish: string; slug: string; sku: string;
-  categoryId: string; brandId: string; price: string; stock: string; imageUrl: string; trending: boolean; featured: boolean; tags: string[];
+  categoryId: string; brandId: string; costPrice: string; price: string; stock: string; imageUrl: string; trending: boolean; featured: boolean; tags: string[];
 }
-const blank: PForm = { nameArabic: '', nameEnglish: '', descriptionArabic: '', descriptionEnglish: '', slug: '', sku: '', categoryId: '', brandId: '', price: '0', stock: '0', imageUrl: '', trending: false, featured: false, tags: [] };
+const blank: PForm = { nameArabic: '', nameEnglish: '', descriptionArabic: '', descriptionEnglish: '', slug: '', sku: '', categoryId: '', brandId: '', costPrice: '0', price: '0', stock: '0', imageUrl: '', trending: false, featured: false, tags: [] };
 
 export function AdminProductsPage() {
   const { t, lang } = useLang();
@@ -253,7 +255,7 @@ export function AdminProductsPage() {
   const open = (p: Product | 'new') => {
     setErr('');
     setUploading(false);
-    setF(p === 'new' ? blank : { nameArabic: p.nameArabic, nameEnglish: p.nameEnglish, descriptionArabic: p.descriptionArabic, descriptionEnglish: p.descriptionEnglish, slug: p.slug, sku: p.sku, categoryId: p.categoryId ?? '', brandId: p.brandId ?? '', price: String(p.price), stock: String(p.stock), imageUrl: p.imageUrl ?? '', trending: p.trending, featured: p.featured, tags: p.tags });
+    setF(p === 'new' ? blank : { nameArabic: p.nameArabic, nameEnglish: p.nameEnglish, descriptionArabic: p.descriptionArabic, descriptionEnglish: p.descriptionEnglish, slug: p.slug, sku: p.sku, categoryId: p.categoryId ?? '', brandId: p.brandId ?? '', costPrice: String(p.costPrice), price: String(p.price), stock: String(p.stock), imageUrl: p.imageUrl ?? '', trending: p.trending, featured: p.featured, tags: p.tags });
     setEditing(p);
   };
   const cbs = {
@@ -261,12 +263,13 @@ export function AdminProductsPage() {
     onError: (e: unknown) => setErr(errMsg(e, t('فشلت العملية', 'Operation failed'))),
   };
   const save = () => {
-    if (!f.nameArabic.trim() || !f.nameEnglish.trim() || !f.slug.trim() || !f.sku.trim()) return setErr(t('الاسمان والرابط ورمز SKU مطلوبة', 'Both names, slug and SKU are required'));
+    if (!f.nameArabic.trim() || !f.nameEnglish.trim() || !f.slug.trim() || !f.sku.trim()) return setErr(t('الاسمان والرابط ورمز SKU حقول مطلوبة', 'Both names, slug and SKU are required'));
     if (uploading) return setErr(t('انتظر اكتمال رفع الصورة', 'Wait for the image upload to finish'));
     const url = f.imageUrl.trim();
     const data = {
       nameArabic: f.nameArabic.trim(), nameEnglish: f.nameEnglish.trim(), descriptionArabic: f.descriptionArabic, descriptionEnglish: f.descriptionEnglish,
       slug: f.slug.trim(), sku: f.sku.trim(), categoryId: f.categoryId || null, brandId: f.brandId || null,
+      costPrice: Math.max(0, Math.round(Number(f.costPrice) || 0)),
       price: Math.max(0, Math.round(Number(f.price) || 0)), stock: Math.max(0, Math.round(Number(f.stock) || 0)),
       imageUrl: url || null, trending: f.trending, featured: f.featured, tags: f.tags,
     };
@@ -286,10 +289,10 @@ export function AdminProductsPage() {
         <ul className="space-y-2">
           {items.map((p) => (
             <li key={p.id} className="flex items-center gap-3 rounded-2xl border border-card-border bg-card p-3" data-testid={`row-product-${p.id}`}>
-              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-foreground">{p.imageUrl && <img src={img(p.imageUrl) ?? ''} alt="" className="h-full w-full object-cover" />}</div>
+              <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-ink">{p.imageUrl && <img src={img(p.imageUrl) ?? ''} alt="" className="h-full w-full object-cover" />}</div>
               <div className="min-w-0 flex-1">
                 <div className="truncate font-semibold">{lang === 'ar' ? p.nameArabic : p.nameEnglish}</div>
-                <div className="font-mono text-xs text-muted-foreground">{p.sku} - {money(p.price, lang)} - {t('مخزون', 'stock')} {p.stock}</div>
+                <div className="font-mono text-xs text-muted-foreground">{p.sku} - {money(p.price, lang)} - {t('الربح', 'profit')} {money(p.price - p.costPrice, lang)} - {t('مخزون', 'stock')} {p.stock}</div>
               </div>
               <button onClick={() => open(p)} aria-label="edit" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full hover:bg-muted" data-testid={`button-edit-product-${p.id}`}><Pencil size={16} /></button>
               <button onClick={() => setToDelete(p)} aria-label="delete" className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-destructive hover:bg-destructive/10" data-testid={`button-delete-product-${p.id}`}><Trash2 size={16} /></button>
@@ -307,7 +310,8 @@ export function AdminProductsPage() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Slug"><input className={inputCls} dir="ltr" value={f.slug} onChange={s('slug')} data-testid="input-slug" /></Field>
               <Field label="SKU"><input className={inputCls} dir="ltr" value={f.sku} onChange={s('sku')} data-testid="input-sku" /></Field>
-              <Field label={t('السعر (د.ل)', 'Price (LYD)')}><input type="number" min={0} className={inputCls} value={f.price} onChange={s('price')} data-testid="input-price" /></Field>
+              <Field label={t('سعر الشراء / التكلفة (د.ل)', 'Cost price (LYD)')}><input type="number" min={0} className={inputCls} value={f.costPrice} onChange={s('costPrice')} data-testid="input-costPrice" /></Field>
+              <Field label={t('سعر البيع (د.ل)', 'Selling price (LYD)')}><input type="number" min={0} className={inputCls} value={f.price} onChange={s('price')} data-testid="input-price" /></Field>
               <Field label={t('المخزون', 'Stock')}><input type="number" min={0} className={inputCls} value={f.stock} onChange={s('stock')} data-testid="input-stock" /></Field>
               <Field label={t('الفئة', 'Category')}>
                 <select className={inputCls} value={f.categoryId} onChange={s('categoryId')} data-testid="select-category">
@@ -322,6 +326,16 @@ export function AdminProductsPage() {
                 </select>
               </Field>
             </div>
+            {(() => {
+              const sell = Number(f.price) || 0; const cost = Number(f.costPrice) || 0; const profit = sell - cost;
+              const pct = sell > 0 ? (profit / sell) * 100 : 0;
+              return (
+                <div className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-sm ${profit < 0 ? 'border-destructive/40 bg-destructive/10 text-destructive' : 'border-primary/40 bg-primary/10'}`} data-testid="text-margin">
+                  <span className="font-bold">{t('هامش الربح للقطعة', 'Profit margin per item')}</span>
+                  <span className="font-mono font-bold" dir="ltr">{profit.toLocaleString('en-US')} {t('د.ل', 'LYD')} ({pct.toFixed(1)}%)</span>
+                </div>
+              );
+            })()}
             <ImageUploadField value={f.imageUrl} onChange={(u) => setF((x) => ({ ...x, imageUrl: u }))} onBusy={setUploading} />
             <div className="flex gap-4">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.trending} onChange={(e) => setF((x) => ({ ...x, trending: e.target.checked }))} data-testid="checkbox-trending" /> {t('رائج', 'Trending')}</label>
@@ -334,7 +348,7 @@ export function AdminProductsPage() {
                   {tags.data.map((g) => {
                     const on = f.tags.includes(g.slug);
                     return (
-                      <button type="button" key={g.id} onClick={() => setF((x) => ({ ...x, tags: on ? x.tags.filter((y) => y !== g.slug) : [...x.tags, g.slug] }))} className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card'}`} data-testid={`chip-admin-tag-${g.slug}`}>
+                      <button type="button" key={g.id} onClick={() => setF((x) => ({ ...x, tags: on ? x.tags.filter((y) => y !== g.slug) : [...x.tags, g.slug] }))} className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`} data-testid={`chip-admin-tag-${g.slug}`}>
                         {lang === 'ar' ? g.nameArabic : g.nameEnglish}
                       </button>
                     );
@@ -353,72 +367,11 @@ export function AdminProductsPage() {
 }
 
 /* ---------- orders ---------- */
-function OrderRow({ o }: { o: AdminOrder }) {
-  const { t, lang } = useLang();
-  const qc = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const m = useUpdateOrderStatus();
-  const set = (status: string) =>
-    m.mutate({ id: o.id, data: { status: status as never } }, { onSuccess: () => invalidateAll(qc) });
-  return (
-    <li className="rounded-2xl border border-card-border bg-card" data-testid={`row-order-${o.id}`}>
-      <button onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-start" data-testid={`button-toggle-order-${o.id}`}>
-        <div className="min-w-0">
-          <div className="font-mono font-bold">{o.orderNumber}</div>
-          <div className="truncate text-sm text-muted-foreground">{o.customerName} - {o.city}</div>
-        </div>
-        <div className="flex items-center gap-3">
-          <div className="text-end"><div className="font-bold">{money(o.totalPrice, lang)}</div><div className="text-xs font-bold text-accent" data-testid={`status-admin-order-${o.id}`}>{t(...STATUS[o.status])}</div></div>
-          <ChevronDown size={18} className={`transition ${open ? 'rotate-180' : ''}`} />
-        </div>
-      </button>
-      {open && (
-        <div className="space-y-4 border-t border-border p-4 text-sm">
-          <OrderCustomer o={o} />
-          <ul className="space-y-1">
-            {o.items.map((i) => <li key={i.id} className="flex justify-between"><span>{i.quantity} x {i.productName}</span><span className="font-mono">{(i.quantity * i.unitPrice).toLocaleString('en-US')}</span></li>)}
-          </ul>
-          <div className="flex flex-wrap gap-1.5">
-            {['pending', 'confirmed', 'processing', 'shipped', 'cancelled'].map((s) => (
-              <button key={s} disabled={m.isPending || o.status === s} onClick={() => set(s)} data-testid={`button-status-${o.id}-${s}`} className={`cursor-pointer rounded-full border px-3 py-1.5 text-xs font-bold transition active:scale-95 ${o.status === s ? 'border-primary bg-primary text-primary-foreground' : s === 'cancelled' ? 'border-destructive/40 text-destructive' : 'border-border hover:border-foreground'}`}>
-                {s === 'shipped' ? t('تم إرسال الطلب', 'Mark as sent') : t(...STATUS[s])}
-              </button>
-            ))}
-          </div>
-          {o.status === 'completed' && o.receivedAt && <p className="text-xs font-bold" data-testid={`text-admin-received-${o.id}`}>{t('أكّد العميل الاستلام', 'Customer confirmed receipt')}: {new Date(o.receivedAt).toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB')}</p>}
-          {m.isError && <p className="text-destructive" role="alert">{t('فشل التحديث', 'Update failed')}</p>}
-        </div>
-      )}
-    </li>
-  );
-}
-
 export function AdminOrdersPage() {
   const { t } = useLang();
-  const [status, setStatus] = useState('');
-  const [search, setSearch] = useState('');
-  const dq = useDebounced(search.trim());
-  const params = { status: (status || undefined) as never, q: dq || undefined, limit: 100 };
-  const q = useListAdminOrders(params, { query: { queryKey: getListAdminOrdersQueryKey(params), refetchInterval: 15000 } });
-  const items = q.data?.items ?? [];
   return (
     <Gate title={t('الطلبات', 'Orders')}>
-      <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('بحث برقم الطلب أو الهاتف أو الاسم', 'Search order no., phone or name')} className={`${inputCls} mb-3`} data-testid="input-order-search" />
-      <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto">
-        {['', ...FLOW, 'cancelled'].map((s) => (
-          <button key={s || 'all'} onClick={() => setStatus(s)} data-testid={`filter-status-${s || 'all'}`} className={`shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${status === s ? 'border-foreground bg-foreground text-background' : 'border-border bg-card'}`}>
-            {s ? t(...STATUS[s]) : t('الكل', 'All')}
-          </button>
-        ))}
-      </div>
-      <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground" data-testid="status-orders-live">
-        <Radio size={14} className={q.isFetching ? 'animate-pulse text-primary-foreground' : ''} />
-        {t('تتحدث الطلبات تلقائياً كل 15 ثانية. الطلبات الجديدة من العملاء تظهر هنا.', 'Orders refresh every 15 seconds. New customer orders appear here.')}
-        {q.dataUpdatedAt > 0 && <span className="font-mono">{new Date(q.dataUpdatedAt).toLocaleTimeString('en-GB')}</span>}
-      </div>
-      <ListState q={q} empty={items.length === 0}>
-        <ul className="space-y-2">{items.map((o) => <OrderRow key={o.id} o={o} />)}</ul>
-      </ListState>
+      <OrdersPanel />
     </Gate>
   );
 }
