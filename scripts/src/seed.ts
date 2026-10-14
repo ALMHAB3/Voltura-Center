@@ -1,8 +1,6 @@
 import { db, pool, categoriesTable, brandsTable, tagsTable, productsTable } from "@workspace/db";
 
 const categories = [
-  ["أجهزة جاهزة", "Pre-built PCs", "prebuilt-pcs"], ["كروت الشاشة", "GPUs", "gpus"], ["المعالجات", "CPUs", "cpus"],
-  ["شاشات العرض", "Monitors", "monitors"], ["التخزين", "Storage", "storage"], ["اللوحات الأم", "Motherboards", "motherboards"], ["الذاكرة العشوائية", "RAM", "ram"],
   ["سماعات", "Headsets", "headsets"], ["ماوس", "Mice", "mice"], ["لوحات مفاتيح", "Keyboards", "keyboards"],
   ["ماوس باد", "Mousepads", "mousepads"], ["إضاءة", "Lighting", "lighting"], ["إكسسوارات", "Accessories", "accessories"],
   ["شاشات", "Screens", "screens"], ["ديكور جداري", "Wall Decor", "wall-decor"], ["مراوح", "Fans", "fans"], ["مكاتب", "Desks", "desks"],

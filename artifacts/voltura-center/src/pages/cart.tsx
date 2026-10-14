@@ -28,7 +28,7 @@ export default function CartPage() {
                 const src = img(l.imageUrl);
                 return (
                   <li key={l.productId} className="flex gap-3 rounded-3xl border border-card-border bg-card p-3" data-testid={`row-cart-${l.productId}`}>
-                    <Link href={`/product/${l.productId}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-ink">
+                    <Link href={`/product/${l.productId}`} className="h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-foreground">
                       {src && <img src={src} alt={lang === 'ar' ? l.nameArabic : l.nameEnglish} width={96} height={96} className="h-full w-full object-cover" />}
                     </Link>
                     <div className="flex flex-1 flex-col justify-between">
@@ -50,16 +50,16 @@ export default function CartPage() {
                 );
               })}
             </ul>
-            <div className="mt-6 rounded-3xl bg-ink p-5 text-ink-foreground">
+            <div className="mt-6 rounded-3xl bg-foreground p-5 text-background">
               <div className="flex items-center justify-between">
-                <span className="text-ink-foreground/70">{t('الإجمالي', 'Total')}</span>
+                <span className="text-background/70">{t('الإجمالي', 'Total')}</span>
                 <span className="font-display text-3xl font-bold text-primary" data-testid="text-cart-total">{money(total, lang)}</span>
               </div>
-              <p className="mt-1 text-xs text-ink-foreground/50">{t('الدفع عند الاستلام أو بالتحويل المصرفي', 'Cash on delivery or bank transfer')}</p>
+              <p className="mt-1 text-xs text-background/50">{t('الدفع عند الاستلام أو بالتحويل المصرفي', 'Cash on delivery or bank transfer')}</p>
               {cartQuery.isError && <p className="mt-2 text-sm text-accent" role="alert">{t('تعذر تحديث الأسعار والمخزون.', 'Could not refresh prices and stock.')}</p>}
               <div className="mt-4 flex gap-2">
                 {!unavailable && !cartQuery.isError && !cartQuery.isFetching ? <Link href="/checkout" className={`${btnPrimary} flex-1`} data-testid="link-checkout">{t('متابعة إلى إتمام الشراء', 'Proceed to Checkout')}</Link> : <button disabled className={`${btnPrimary} flex-1`} data-testid="button-checkout-unavailable">{t('جارٍ مراجعة السلة', 'Reviewing cart')}</button>}
-                <button onClick={clear} className={`${btnDark} border border-white/20 bg-transparent text-ink-foreground`} data-testid="button-clear-cart">{t('تفريغ السلة', 'Clear cart')}</button>
+                <button onClick={clear} className={`${btnDark} border border-white/20 bg-transparent text-background`} data-testid="button-clear-cart">{t('تفريغ السلة', 'Clear cart')}</button>
               </div>
             </div>
           </>

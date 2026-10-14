@@ -13,8 +13,6 @@ export const productsTable = pgTable("products", {
   sku: text("sku").notNull().unique(),
   categoryId: uuid("category_id").references(() => categoriesTable.id, { onDelete: "set null" }),
   brandId: uuid("brand_id").references(() => brandsTable.id, { onDelete: "set null" }),
-  /** Wholesale / purchase price. Admin-only: never returned by public endpoints. */
-  costPrice: integer("cost_price").notNull().default(0),
   price: integer("price").notNull(),
   imageUrl: text("image_url"),
   stock: integer("stock").notNull().default(0),

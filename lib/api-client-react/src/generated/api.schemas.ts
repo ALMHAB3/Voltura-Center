@@ -202,24 +202,12 @@ export interface Product {
   createdAt: string;
 }
 
-export type AdminProduct = Product & {
-  /** @minimum 0 */
-  costPrice: number;
-};
-
-export interface AdminProductList {
-  items: AdminProduct[];
-  total: number;
-}
-
 export interface ProductList {
   items: Product[];
   total: number;
 }
 
 export interface ProductInput {
-  /** @minimum 0 */
-  costPrice?: number;
   /** @minLength 1 */
   nameArabic: string;
   /** @minLength 1 */
@@ -246,8 +234,6 @@ export interface ProductInput {
 }
 
 export interface ProductUpdate {
-  /** @minimum 0 */
-  costPrice?: number;
   /** @minLength 1 */
   nameArabic?: string;
   /** @minLength 1 */
@@ -484,8 +470,6 @@ export interface AdminSummary {
   orderCount: number;
   pendingOrderCount: number;
   revenue: number;
-  totalCost: number;
-  netProfit: number;
   recentOrders: AdminOrder[];
 }
 

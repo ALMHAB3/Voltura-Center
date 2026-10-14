@@ -15,9 +15,7 @@ router.get("/admin/summary", requireAdmin, async (_req, res): Promise<void> => {
     db.select({
       orderCount: sql<number>`count(*)::int`,
       pendingOrderCount: sql<number>`count(*) filter (where status='pending')::int`,
-      revenue: sql<number>`coalesce(sum(total_price) filter (where status='delivered'),0)::int`,
-      totalCost: sql<number>`coalesce(sum(total_cost) filter (where status='delivered'),0)::int`,
-      netProfit: sql<number>`coalesce(sum(profit_amount) filter (where status='delivered'),0)::int`,
+      revenue: sql<number>`coalesce(sum(total_price) filter (where status='completed'),0)::int`,
     }).from(ordersTable),
   ]);
   res.set("Cache-Control", "no-store");

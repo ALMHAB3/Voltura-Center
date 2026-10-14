@@ -7,8 +7,6 @@
  */
 
 export interface ProductUpdate {
-  /** @minimum 0 */
-  costPrice?: number;
   /** @minLength 1 */
   nameArabic?: string;
   /** @minLength 1 */

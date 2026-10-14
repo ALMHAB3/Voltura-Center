@@ -1,6 +1,6 @@
 # Voltura Center - Production Guide (Vercel + Supabase + volturacenter.ly)
 
-Customers can **register an account** (full name, phone, email, password, city) to see "My Orders" and get auto-filled checkout, or **order as guests** with no account. Orders are tracked on `/track` (order code like VC-1024 or phone number) and a WhatsApp message with the order details opens right after checkout. The first lines below keep the original description:
+Customers **do not need accounts**: they add products to the cart, check out directly, get an
 order tracking ID, and follow the order on `/track`. Only store staff sign in (at `/admin/login`).
 
 ```
@@ -16,9 +16,9 @@ Browser (React/Vite)  ──►  /api/*  (Express, Vercel Functions)  ──► 
 2. SQL Editor: run `supabase/01-storage.sql` (private `product-images` bucket).
 3. Create / update the tables from your computer, with `DATABASE_URL` = **session pooler (:5432)** in `.env`:
    `corepack pnpm install` then `corepack pnpm --filter @workspace/db run push-force`
-   (`push-force` adds the new `profiles` table and the cost/profit/address/user columns).
-4. SQL Editor: run `supabase/03-migrate-order-statuses.sql` ONCE (renames old statuses approved/shipped/completed to processing/delivering/delivered and re-runs the table lock-down), then `supabase/02-lock-down-public-tables.sql` after any future `push`.
-5. Authentication > Sign In / Providers > keep **"Allow new users to sign up" ON** (customers register). Optionally turn email confirmation off for instant sign-in. Admin access is still granted ONLY to `ADMIN_EMAILS` / the admin list, never by registering.
+   (`push-force` is required once: it removes the old customer-profile table and the unused columns).
+4. SQL Editor: run `supabase/02-lock-down-public-tables.sql`.
+5. Authentication > Sign In / Providers > **turn OFF "Allow new users to sign up"** (customers never register).
 6. Authentication > Users > **Add user**: create the admin account (tick "Auto Confirm User").
    Its email must equal `ADMIN_EMAILS` in Vercel. Set a strong password.
 7. Authentication > URL Configuration: Site URL `https://www.volturacenter.ly`.
@@ -47,7 +47,7 @@ A `@` -> `76.76.21.21`, CNAME `www` -> `cname.vercel-dns.com` (use Vercel's exac
 - [ ] `/api/healthz` responds OK
 - [ ] Add one real product, place a real test order, check it in Admin > Orders and on `/track`, then
       move it through the statuses (delete test orders in Supabase > Table Editor > orders afterwards)
-- [ ] Admin access works only for your admin email; a test customer account must get "Access denied" on /admin
+- [ ] Sign-ups are disabled in Supabase; only the admin user exists
 - [ ] Supabase keys / DB password were rotated if they were ever shared
 
 ## Notes

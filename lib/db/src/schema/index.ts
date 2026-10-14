@@ -26,4 +26,3 @@ export * from "./order-items";
 export * from "./image-uploads";
 export * from "./image-cleanup-runs";
 export * from "./admin-access";
-export * from "./profiles";

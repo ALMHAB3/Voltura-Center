@@ -56,7 +56,7 @@ function Chip({ on, onClick, children, id }: { on: boolean; onClick: () => void;
       onClick={onClick}
       data-testid={id}
       aria-pressed={on}
-      className={`cursor-pointer rounded-full border px-3.5 py-2 text-sm font-semibold transition active:scale-95 ${on ? 'border-foreground bg-ink text-ink-foreground' : 'border-border bg-card hover:border-foreground/40'}`}
+      className={`cursor-pointer rounded-full border px-3.5 py-2 text-sm font-semibold transition active:scale-95 ${on ? 'border-foreground bg-foreground text-background' : 'border-border bg-card hover:border-foreground/40'}`}
     >
       {children}
     </button>
@@ -77,7 +77,7 @@ function Switch({ on, onChange, label, id }: { on: boolean; onChange: (v: boolea
         <motion.span
           animate={{ x: on ? 20 : 2 }}
           transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-          className="absolute top-1 h-4 w-4 rounded-full bg-ink"
+          className="absolute top-1 h-4 w-4 rounded-full bg-foreground"
         />
       </span>
     </button>
@@ -143,7 +143,7 @@ export function FilterDrawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="absolute inset-0 bg-ink/60 backdrop-blur-sm"
+            className="absolute inset-0 bg-foreground/60 backdrop-blur-sm"
           />
           <motion.div
             initial={{ y: '100%' }}
@@ -201,7 +201,7 @@ export function FilterDrawer({
                 {group(t('السعر (د.ل)', 'PRICE (LYD)'))}
                 <div dir="ltr" className="dual-range" data-testid="slider-price">
                   <div className="absolute inset-x-3 top-[12px] h-1 rounded-full bg-muted" />
-                  <div className="absolute top-[12px] h-1 rounded-full bg-ink" style={{ left: `calc(12px + (100% - 24px) * ${pct(draft.minPrice) / 100})`, right: `calc(12px + (100% - 24px) * ${1 - pct(draft.maxPrice) / 100})` }} />
+                  <div className="absolute top-[12px] h-1 rounded-full bg-foreground" style={{ left: `calc(12px + (100% - 24px) * ${pct(draft.minPrice) / 100})`, right: `calc(12px + (100% - 24px) * ${1 - pct(draft.maxPrice) / 100})` }} />
                   <input type="range" min={0} max={PRICE_MAX} step={10} value={draft.minPrice} aria-label="min price" onChange={(e) => setPrice(Math.min(Number(e.target.value), draft.maxPrice), draft.maxPrice)} />
                   <input type="range" min={0} max={PRICE_MAX} step={10} value={draft.maxPrice} aria-label="max price" onChange={(e) => setPrice(draft.minPrice, Math.max(Number(e.target.value), draft.minPrice))} />
                 </div>

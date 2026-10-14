@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Loader2, PackageSearch, Radio, Search } from 'lucide-react';
 import { Shell, PageTitle } from '@/components/shell';
-import { CustomerOrderCard } from '@/components/customer-order-card';
-import { useLang } from '@/lib/i18n';
+import { OrderStatusBar } from '@/components/order-status-bar';
+import { useLang, money, STATUS, STATUS_HINT, PAYMENT } from '@/lib/i18n';
 import { trackOrders, orderErrorCode } from '@/lib/orders-api';
 import { btnPrimary, inputCls, useSeo } from '@/lib/util';
 
@@ -12,7 +12,7 @@ function initialQuery() {
 }
 
 export default function TrackPage() {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [input, setInput] = useState(initialQuery);
   const [query, setQuery] = useState(() => initialQuery().trim());
   useSeo(t('تتبع الطلب', 'Track order'), t('تابع حالة طلبك برقم التتبع أو رقم الهاتف.', 'Follow your order status with your tracking ID or phone number.'));
@@ -26,17 +26,18 @@ export default function TrackPage() {
   const submit = (event: FormEvent) => { event.preventDefault(); setQuery(input.trim()); };
   const code = result.isError ? orderErrorCode(result.error) : '';
   const errorText = code === 'invalid_query'
-    ? t('أدخل رقم تتبع صحيحاً (مثل VC-1024) أو رقم هاتف ليبي صحيحاً.', 'Enter a valid tracking ID (like VC-1024) or a valid Libyan phone number.')
+    ? t('أدخل رقم تتبع صحيحاً (مثل VC-XXXXXXXX) أو رقم هاتف ليبي صحيحاً.', 'Enter a valid tracking ID (like VC-XXXXXXXX) or a valid Libyan phone number.')
     : code === 'rate_limited'
       ? t('محاولات كثيرة. حاول مجدداً بعد قليل.', 'Too many attempts. Please try again shortly.')
       : t('تعذر جلب حالة الطلب. حاول مرة أخرى.', 'Could not load the order status. Please try again.');
+  const date = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB');
 
   return (
     <Shell>
       <PageTitle eyebrow={t('الطلبات', 'ORDERS')} title={t('تتبع طلبك', 'Track your order')} />
       <div className="mx-auto max-w-2xl px-4">
         <form onSubmit={submit} className="flex gap-2" data-testid="form-track">
-          <input className={inputCls} dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t('رقم الطلب (VC-1024) أو رقم الهاتف', 'Order code (VC-1024) or phone number')} aria-label={t('رقم التتبع أو رقم الهاتف', 'Tracking ID or phone number')} data-testid="input-track" />
+          <input className={inputCls} dir="ltr" value={input} onChange={(e) => setInput(e.target.value)} placeholder={t('رقم التتبع أو رقم الهاتف', 'Tracking ID or phone number')} aria-label={t('رقم التتبع أو رقم الهاتف', 'Tracking ID or phone number')} data-testid="input-track" />
           <button className={`${btnPrimary} shrink-0`} disabled={!input.trim() || result.isFetching} data-testid="button-track">
             {result.isFetching ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search size={16} />} {t('بحث', 'Track')}
           </button>
@@ -52,7 +53,26 @@ export default function TrackPage() {
                 <p className="text-sm text-muted-foreground">{t('تأكد من رقم التتبع أو الهاتف الذي أدخلته عند الطلب.', 'Check the tracking ID or the phone number you used when ordering.')}</p>
               </div>
             )}
-            {result.data?.map((o) => <CustomerOrderCard key={o.orderNumber} o={o} />)}
+            {result.data?.map((o) => (
+              <article key={o.orderNumber} className="space-y-4 rounded-3xl border border-card-border bg-card p-5" data-testid={`card-order-${o.orderNumber}`}>
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-mono text-lg font-bold" dir="ltr">{o.orderNumber}</div>
+                    <div className="text-xs text-muted-foreground">{date(o.createdAt)}</div>
+                  </div>
+                  <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" data-testid={`status-${o.orderNumber}`}>{t(...STATUS[o.status]!)}</span>
+                </div>
+                <OrderStatusBar status={o.status} />
+                <p className="text-sm">{t(...STATUS_HINT[o.status]!)}</p>
+                <ul className="space-y-1 border-t border-border pt-3 text-sm">
+                  {o.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity} × {i.productName}</span></li>)}
+                </ul>
+                <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
+                  <span className="text-muted-foreground">{t(...PAYMENT[o.paymentMethod]!)}</span>
+                  <span className="font-display text-lg font-bold">{money(o.totalPrice, lang)}</span>
+                </div>
+              </article>
+            ))}
             {result.data && result.data.length > 0 && (
               <p className="flex items-center justify-center gap-1.5 text-xs text-muted-foreground"><Radio size={13} className={result.isFetching ? 'animate-pulse' : ''} />{t('تتحدث الحالة تلقائياً كل 15 ثانية.', 'Status refreshes automatically every 15 seconds.')}</p>
             )}

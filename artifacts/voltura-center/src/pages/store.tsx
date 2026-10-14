@@ -19,7 +19,7 @@ export default function StorePage() {
     ...emptyFilters,
     categoryIds: initial.get('category') ? [initial.get('category') as string] : [],
   }));
-  const [sort, setSort] = useState<SortKey>(() => (['featured', 'price-asc', 'price-desc', 'newest'] as const).find((k) => k === initial.get('sort')) ?? 'featured');
+  const [sort, setSort] = useState<SortKey>('featured');
   const [limit, setLimit] = useState(12);
   const [open, setOpen] = useState(false);
 

@@ -14,7 +14,7 @@ import {
 } from '@workspace/api-client-react';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-5 h-11 text-sm shadow-[0_0_20px_hsl(var(--primary)/0.35)] transition active:scale-[.96] hover:brightness-110 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:brightness-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnDark =
   'inline-flex items-center justify-center gap-2 rounded-full bg-foreground text-background font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnGhost =
@@ -63,7 +63,7 @@ export function useSeo(title: string, description: string, image?: string | null
     set('meta[name="twitter:title"]', 'name', 'twitter:title', `${title} | Voltura Center`);
     set('meta[name="twitter:description"]', 'name', 'twitter:description', description);
     set('meta[name="twitter:image"]', 'name', 'twitter:image', imageUrl);
-    const privatePage = /^\/(admin|cart|checkout|track|account|login|register)/.test(window.location.pathname);
+    const privatePage = /^\/(admin|cart|checkout|track)/.test(window.location.pathname);
     set('meta[name="robots"]', 'name', 'robots', privatePage ? 'noindex, nofollow' : 'index, follow');
     if (site) {
       const href = site + import.meta.env.BASE_URL.replace(/\/$/, '') + window.location.pathname.replace(import.meta.env.BASE_URL.replace(/\/$/, ''), '');

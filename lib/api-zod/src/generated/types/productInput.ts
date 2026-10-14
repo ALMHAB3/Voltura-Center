@@ -7,8 +7,6 @@
  */
 
 export interface ProductInput {
-  /** @minimum 0 */
-  costPrice?: number;
   /** @minLength 1 */
   nameArabic: string;
   /** @minLength 1 */

@@ -15,8 +15,6 @@ export * from './adminOrder';
 export * from './adminOrderItem';
 export * from './adminOrderList';
 export * from './adminOrderStatus';
-export * from './adminProduct';
-export * from './adminProductList';
 export * from './adminSummary';
 export * from './badRequestResponse';
 export * from './brand';

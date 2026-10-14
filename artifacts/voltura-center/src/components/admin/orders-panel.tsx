@@ -4,11 +4,10 @@ import { ChevronDown, Loader2, Radio } from 'lucide-react';
 import { useLang, money, STATUS, PAYMENT } from '@/lib/i18n';
 import { fetchAdminOrders, updateOrderStatus, type AdminOrder, type OrderStatus } from '@/lib/orders-api';
 import { displayPhone } from '@/lib/phone';
-import { cityLabel } from '@/components/city-select';
 import { invalidateAll, inputCls, useDebounced } from '@/lib/util';
 
 type Next = Exclude<OrderStatus, 'pending'>;
-const FILTERS: ('' | OrderStatus)[] = ['', 'pending', 'processing', 'delivering', 'delivered', 'returned'];
+const FILTERS: ('' | OrderStatus)[] = ['', 'pending', 'approved', 'shipped', 'completed', 'returned'];
 
 function OrderCard({ o }: { o: AdminOrder }) {
   const { t, lang } = useLang();
@@ -18,12 +17,12 @@ function OrderCard({ o }: { o: AdminOrder }) {
     mutationFn: (status: Next) => updateOrderStatus(o.id, status),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
   });
-  // One click per step: Approve (processing) -> Out for delivery -> Delivered | Returned.
+  // Sequential workflow: Approve -> Handed to delivery -> Delivered | Returned.
   const actions: { status: Next; label: string; tone: 'primary' | 'danger' }[] =
-    o.status === 'pending' ? [{ status: 'processing', label: t('قبول الطلب (قيد التجهيز)', 'Approve Order (Processing)'), tone: 'primary' }]
-    : o.status === 'processing' ? [{ status: 'delivering', label: t('خرج للتوصيل', 'Out for Delivery'), tone: 'primary' }]
-    : o.status === 'delivering' ? [
-      { status: 'delivered', label: t('تم التسليم', 'Delivered'), tone: 'primary' },
+    o.status === 'pending' ? [{ status: 'approved', label: t('قبول الطلب', 'Approve Order'), tone: 'primary' }]
+    : o.status === 'approved' ? [{ status: 'shipped', label: t('تسليم لشركة التوصيل', 'Handed to Delivery Company'), tone: 'primary' }]
+    : o.status === 'shipped' ? [
+      { status: 'completed', label: t('تم التسليم', 'Delivered'), tone: 'primary' },
       { status: 'returned', label: t('مرتجع', 'Returned'), tone: 'danger' },
     ] : [];
   const run = (a: { status: Next }) => {
@@ -39,7 +38,7 @@ function OrderCard({ o }: { o: AdminOrder }) {
       <button onClick={() => setOpen(!open)} className="flex w-full cursor-pointer items-center justify-between gap-3 p-4 text-start" data-testid={`button-toggle-order-${o.id}`}>
         <div className="min-w-0">
           <div className="font-mono font-bold" dir="ltr">{o.orderNumber}</div>
-          <div className="truncate text-sm text-muted-foreground">{o.customerName} - {cityLabel(o.city, lang)} <span className="ms-1 rounded-full border border-border px-2 py-0.5 text-[10px] font-bold">{o.userId ? t('مسجّل', 'Registered') : t('زائر', 'Guest')}</span></div>
+          <div className="truncate text-sm text-muted-foreground">{o.customerName} - {o.region}</div>
         </div>
         <div className="flex items-center gap-3">
           <div className="text-end">
@@ -54,8 +53,7 @@ function OrderCard({ o }: { o: AdminOrder }) {
           <div className="grid gap-3 sm:grid-cols-2">
             {row(t('اسم العميل', 'Customer name'), o.customerName)}
             <div><div className="text-xs font-bold text-muted-foreground">{t('رقم الهاتف', 'Phone')}</div><a href={`tel:${phone}`} className="font-mono underline" dir="ltr">{phone}</a>{o.paymentMethod === 'bank_transfer' && <a href={`https://wa.me/${o.phone}`} target="_blank" rel="noopener noreferrer" className="ms-3 text-xs font-bold underline" data-testid={`link-whatsapp-${o.id}`}>{t('واتساب', 'WhatsApp')}</a>}</div>
-            {row(t('المدينة', 'City'), cityLabel(o.city, lang))}
-            {row(t('عنوان التوصيل', 'Delivery address'), o.deliveryAddress || '-')}
+            {row(t('المنطقة / المدينة', 'Region / City'), o.region)}
             {row(t('طريقة الدفع', 'Payment method'), t(...PAYMENT[o.paymentMethod]!))}
             {row(t('تاريخ الطلب', 'Order date'), new Date(o.createdAt).toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB'))}
             {row(t('ملاحظات العميل', 'Customer notes'), o.note || t('لا توجد', 'None'))}
@@ -63,8 +61,6 @@ function OrderCard({ o }: { o: AdminOrder }) {
           <ul className="space-y-1 border-t border-border pt-3">
             {o.items.map((i) => <li key={i.id} className="flex justify-between gap-3"><span>{i.quantity} × {i.productName}</span><span className="font-mono">{(i.quantity * i.unitPrice).toLocaleString('en-US')}</span></li>)}
             <li className="flex justify-between border-t border-border pt-2 font-bold"><span>{t('الإجمالي', 'Total')}</span><span>{money(o.totalPrice, lang)}</span></li>
-            <li className="flex justify-between text-muted-foreground"><span>{t('التكلفة', 'Cost')}</span><span>{money(o.totalCost, lang)}</span></li>
-            <li className={`flex justify-between font-bold ${o.profitAmount < 0 ? 'text-destructive' : 'text-primary'}`} data-testid={`text-order-profit-${o.id}`}><span>{t('الربح', 'Profit')}</span><span>{money(o.profitAmount, lang)}</span></li>
           </ul>
           {actions.length > 0 ? (
             <div className="flex flex-wrap gap-2">
@@ -86,24 +82,18 @@ function OrderCard({ o }: { o: AdminOrder }) {
 export function OrdersPanel() {
   const { t } = useLang();
   const [status, setStatus] = useState<'' | OrderStatus>('');
-  const [customer, setCustomer] = useState('');
   const [search, setSearch] = useState('');
   const dq = useDebounced(search.trim());
-  const q = useQuery({ queryKey: ['admin-orders', status, customer, dq], queryFn: () => fetchAdminOrders(status, dq, customer), refetchInterval: 15000 });
+  const q = useQuery({ queryKey: ['admin-orders', status, dq], queryFn: () => fetchAdminOrders(status, dq), refetchInterval: 15000 });
   const items = q.data?.items ?? [];
   return (
     <>
       <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('بحث برقم التتبع أو الهاتف أو الاسم', 'Search tracking ID, phone or name')} className={`${inputCls} mb-3`} data-testid="input-order-search" />
       <div className="no-scrollbar mb-5 flex gap-1.5 overflow-x-auto">
         {FILTERS.map((s) => (
-          <button key={s || 'all'} onClick={() => setStatus(s)} data-testid={`filter-status-${s || 'all'}`} className={`shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${status === s ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>
+          <button key={s || 'all'} onClick={() => setStatus(s)} data-testid={`filter-status-${s || 'all'}`} className={`shrink-0 cursor-pointer rounded-full border px-4 py-2 text-sm font-semibold ${status === s ? 'border-foreground bg-foreground text-background' : 'border-border bg-card'}`}>
             {s ? t(...STATUS[s]!) : t('الكل', 'All')}
           </button>
-        ))}
-      </div>
-      <div className="no-scrollbar mb-3 flex gap-1.5 overflow-x-auto">
-        {([['', t('كل العملاء', 'All customers')], ['registered', t('عملاء مسجّلون', 'Registered')], ['guest', t('زوار', 'Guests')]] as const).map(([v, label]) => (
-          <button key={v || 'all'} onClick={() => setCustomer(v)} data-testid={`filter-customer-${v || 'all'}`} className={`shrink-0 cursor-pointer rounded-full border px-3.5 py-1.5 text-xs font-semibold ${customer === v ? 'border-primary bg-primary text-primary-foreground' : 'border-border bg-card'}`}>{label}</button>
         ))}
       </div>
       <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-muted-foreground" data-testid="status-orders-live">

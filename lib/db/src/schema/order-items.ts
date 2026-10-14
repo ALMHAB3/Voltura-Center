@@ -9,7 +9,6 @@ export const orderItemsTable = pgTable("order_items", {
   productId: uuid("product_id").references(() => productsTable.id, { onDelete: "set null" }),
   productName: text("product_name").notNull(),
   unitPrice: integer("unit_price").notNull(),
-  unitCost: integer("unit_cost").notNull().default(0),
   quantity: integer("quantity").notNull(),
 });
 export const insertOrderItemSchema = createInsertSchema(orderItemsTable).omit({ id: true });

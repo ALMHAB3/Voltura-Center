@@ -513,8 +513,6 @@ export const GetAdminSummaryResponse = zod.object({
   "orderCount": zod.number().int(),
   "pendingOrderCount": zod.number().int(),
   "revenue": zod.number().int(),
-  "totalCost": zod.number().int(),
-  "netProfit": zod.number().int(),
   "recentOrders": zod.array(zod.object({
   "id": zod.string(),
   "orderNumber": zod.string(),
@@ -556,11 +554,9 @@ export const ListAdminProductsQueryParams = zod.object({
   "offset": zod.coerce.number().int().min(listAdminProductsQueryOffsetMin).default(listAdminProductsQueryOffsetDefault)
 })
 
-export const listAdminProductsResponseItemsItemOnePriceMin = 0;
+export const listAdminProductsResponseItemsItemPriceMin = 0;
 
-export const listAdminProductsResponseItemsItemOneStockMin = 0;
-
-export const listAdminProductsResponseItemsItemTwoCostPriceMin = 0;
+export const listAdminProductsResponseItemsItemStockMin = 0;
 
 
 
@@ -578,16 +574,14 @@ export const ListAdminProductsResponse = zod.object({
   "categoryNameArabic": zod.string().nullable(),
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
-  "price": zod.number().int().min(listAdminProductsResponseItemsItemOnePriceMin),
+  "price": zod.number().int().min(listAdminProductsResponseItemsItemPriceMin),
   "imageUrl": zod.string().nullable(),
-  "stock": zod.number().int().min(listAdminProductsResponseItemsItemOneStockMin),
+  "stock": zod.number().int().min(listAdminProductsResponseItemsItemStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
   "tags": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
-}).and(zod.object({
-  "costPrice": zod.number().int().min(listAdminProductsResponseItemsItemTwoCostPriceMin)
-}))),
+})),
   "total": zod.number().int()
 })
 
@@ -595,8 +589,6 @@ export const ListAdminProductsResponse = zod.object({
 /**
  * @summary Create a product
  */
-export const createProductBodyCostPriceMin = 0;
-
 
 
 
@@ -608,7 +600,6 @@ export const createProductBodyStockMin = 0;
 
 
 export const CreateProductBody = zod.object({
-  "costPrice": zod.number().int().min(createProductBodyCostPriceMin).optional(),
   "nameArabic": zod.string().min(1),
   "nameEnglish": zod.string().min(1),
   "descriptionArabic": zod.string(),
@@ -625,11 +616,9 @@ export const CreateProductBody = zod.object({
   "tags": zod.array(zod.string()).optional()
 })
 
-export const createProductResponseOnePriceMin = 0;
+export const createProductResponsePriceMin = 0;
 
-export const createProductResponseOneStockMin = 0;
-
-export const createProductResponseTwoCostPriceMin = 0;
+export const createProductResponseStockMin = 0;
 
 
 
@@ -646,16 +635,14 @@ export const CreateProductResponse = zod.object({
   "categoryNameArabic": zod.string().nullable(),
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
-  "price": zod.number().int().min(createProductResponseOnePriceMin),
+  "price": zod.number().int().min(createProductResponsePriceMin),
   "imageUrl": zod.string().nullable(),
-  "stock": zod.number().int().min(createProductResponseOneStockMin),
+  "stock": zod.number().int().min(createProductResponseStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
   "tags": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
-}).and(zod.object({
-  "costPrice": zod.number().int().min(createProductResponseTwoCostPriceMin)
-}))
+})
 
 
 /**
@@ -664,8 +651,6 @@ export const CreateProductResponse = zod.object({
 export const UpdateProductParams = zod.object({
   "id": zod.coerce.string()
 })
-
-export const updateProductBodyCostPriceMin = 0;
 
 
 
@@ -678,7 +663,6 @@ export const updateProductBodyStockMin = 0;
 
 
 export const UpdateProductBody = zod.object({
-  "costPrice": zod.number().int().min(updateProductBodyCostPriceMin).optional(),
   "nameArabic": zod.string().min(1).optional(),
   "nameEnglish": zod.string().min(1).optional(),
   "descriptionArabic": zod.string().optional(),
@@ -695,11 +679,9 @@ export const UpdateProductBody = zod.object({
   "tags": zod.array(zod.string()).optional()
 })
 
-export const updateProductResponseOnePriceMin = 0;
+export const updateProductResponsePriceMin = 0;
 
-export const updateProductResponseOneStockMin = 0;
-
-export const updateProductResponseTwoCostPriceMin = 0;
+export const updateProductResponseStockMin = 0;
 
 
 
@@ -716,16 +698,14 @@ export const UpdateProductResponse = zod.object({
   "categoryNameArabic": zod.string().nullable(),
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
-  "price": zod.number().int().min(updateProductResponseOnePriceMin),
+  "price": zod.number().int().min(updateProductResponsePriceMin),
   "imageUrl": zod.string().nullable(),
-  "stock": zod.number().int().min(updateProductResponseOneStockMin),
+  "stock": zod.number().int().min(updateProductResponseStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
   "tags": zod.array(zod.string()),
   "createdAt": zod.coerce.date()
-}).and(zod.object({
-  "costPrice": zod.number().int().min(updateProductResponseTwoCostPriceMin)
-}))
+})
 
 
 /**

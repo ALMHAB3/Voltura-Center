@@ -65,9 +65,9 @@ export function ImageUploadField({ value, onChange, onBusy }: { value: string; o
     <div className="space-y-2" data-testid="field-image-upload">
       <div className="text-xs font-bold text-muted-foreground">{t('صورة المنتج', 'Product image')}</div>
       <div className="flex items-center gap-3">
-        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-ink/90">
-          {shown ? <img src={shown} alt="" className="h-full w-full object-cover" data-testid="img-upload-preview" /> : <div className="flex h-full w-full items-center justify-center text-ink-foreground/50"><ImagePlus size={26} /></div>}
-          {busy && <div className="absolute inset-0 flex items-center justify-center bg-ink/50 text-ink-foreground"><Loader2 size={22} className="animate-spin" /></div>}
+        <div className="relative h-24 w-24 shrink-0 overflow-hidden rounded-2xl bg-foreground/90">
+          {shown ? <img src={shown} alt="" className="h-full w-full object-cover" data-testid="img-upload-preview" /> : <div className="flex h-full w-full items-center justify-center text-background/50"><ImagePlus size={26} /></div>}
+          {busy && <div className="absolute inset-0 flex items-center justify-center bg-foreground/50 text-background"><Loader2 size={22} className="animate-spin" /></div>}
         </div>
         <div className="flex flex-wrap gap-2">
           <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} data-testid="input-image-file" />

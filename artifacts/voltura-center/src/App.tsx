@@ -14,8 +14,6 @@ import ProductPage from '@/pages/product';
 import CartPage from '@/pages/cart';
 import CheckoutPage from '@/pages/checkout';
 import TrackPage from '@/pages/track';
-import AccountPage from '@/pages/account';
-import { LoginPage, RegisterPage } from '@/pages/account-auth';
 import AdminAccessPage from '@/pages/admin-access';
 import AdminLogin from '@/pages/admin-login';
 import {
@@ -62,9 +60,6 @@ function SupabaseProviderWithRoutes() {
               <Route path="/cart" component={CartPage} />
               <Route path="/checkout" component={CheckoutPage} />
               <Route path="/track" component={TrackPage} />
-              <Route path="/login" component={LoginPage} />
-              <Route path="/register" component={RegisterPage} />
-              <Route path="/account" component={AccountPage} />
               <Route path="/admin/login" component={AdminLogin} />
               <Route path="/admin" component={AdminSummaryPage} />
               <Route path="/admin/products" component={AdminProductsPage} />

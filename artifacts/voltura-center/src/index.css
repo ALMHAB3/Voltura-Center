@@ -14,8 +14,6 @@
   --color-ring: hsl(var(--ring));
 
   --color-card: hsl(var(--card));
-  --color-ink: hsl(var(--ink));
-  --color-ink-foreground: hsl(var(--ink-foreground));
   --color-card-foreground: hsl(var(--card-foreground));
   --color-card-border: hsl(var(--card-border));
 
@@ -85,10 +83,6 @@
   --background: 42 38% 94%;
 
   --foreground: 232 40% 11%;
-
-  --ink: 232 40% 11%;
-
-  --ink-foreground: 42 38% 94%;
 
   --border: 38 22% 82%;
 
@@ -226,7 +220,6 @@
 }
 
 .dark {
-  color-scheme: dark;
   --button-outline: rgba(255, 255, 255, 0.1);
   --badge-outline: rgba(255, 255, 255, 0.05);
 
@@ -236,17 +229,13 @@
   --elevate-1: rgba(255, 255, 255, 0.04);
   --elevate-2: rgba(255, 255, 255, 0.09);
 
-  --background: 228 35% 6%;
+  --background: 232 40% 8%;
 
-  --foreground: 210 30% 95%;
+  --foreground: 42 38% 94%;
 
-  --ink: 228 45% 3%;
+  --border: 232 25% 20%;
 
-  --ink-foreground: 210 30% 95%;
-
-  --border: 228 22% 17%;
-
-  --card: 228 30% 10%;
+  --card: 232 35% 12%;
 
   --card-foreground: 42 38% 94%;
 

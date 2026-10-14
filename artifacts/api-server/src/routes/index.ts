@@ -7,7 +7,6 @@ import adminRouter from "./admin";
 import seoRouter from "./seo";
 import storageRouter from "./storage";
 import adminAccessRouter from "./admin-access";
-import accountRouter from "./account";
 
 const router: IRouter = Router();
 
@@ -19,6 +18,5 @@ router.use(adminRouter);
 router.use(seoRouter);
 router.use(storageRouter);
 router.use(adminAccessRouter);
-router.use(accountRouter);
 
 export default router;
