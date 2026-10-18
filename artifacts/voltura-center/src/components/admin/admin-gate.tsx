@@ -24,11 +24,23 @@ function Skeleton() {
   return <div className="flex min-h-[100dvh] items-center justify-center "><div className="skel h-16 w-64" /></div>;
 }
 
-function NeutralError({ retry }: { retry: () => void }) {
+function NeutralError({ retry, status }: { retry: () => void; status: number | null }) {
   const { t } = useLang();
+  // Shown only to a signed-in staff member, so it can name the exact setting to fix.
+  const hint = status === 401
+    ? t('تعذر على الخادم التحقق من جلستك. راجع SUPABASE_URL و SUPABASE_SECRET_KEY في Vercel ثم اضغط Redeploy.', 'The server could not verify your session. Check SUPABASE_URL and SUPABASE_SECRET_KEY in Vercel, then Redeploy.')
+    : status === 503
+      ? t('المتغير ADMIN_EMAILS غير مضبوط في Vercel. أضف بريد المدير ثم اضغط Redeploy.', 'ADMIN_EMAILS is not set in Vercel. Add the admin email, then Redeploy.')
+      : status === 404
+        ? t('الخادم (API) غير منشور. افتح /api/healthz وراجع Build Logs في Vercel.', 'The API is not deployed. Open /api/healthz and check the Build Logs in Vercel.')
+        : status === null
+          ? t('تعذر الاتصال بالخادم. تحقق من الإنترنت ثم أعد المحاولة.', 'Could not reach the server. Check your connection and retry.')
+          : t('خطأ في الخادم. افتح Vercel > Logs لمعرفة السبب.', 'Server error. Open Vercel > Logs to see the cause.');
   return (
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-4 p-4 text-center" data-testid="state-neutral-error">
       <p className="font-display text-xl font-bold">{t('حدث خطأ ما', 'Something went wrong')}</p>
+      <p className="max-w-md text-sm text-muted-foreground" data-testid="text-error-hint">{hint}</p>
+      <p className="font-mono text-xs text-muted-foreground" dir="ltr">HTTP {status ?? 'network'}</p>
       <div className="flex gap-2">
         <button onClick={retry} className={btnPrimary} data-testid="button-recheck"><RefreshCw size={16} /> {t('إعادة المحاولة', 'Retry')}</button>
         <Link href="/" className={btnGhost} data-testid="link-neutral-home">{t('المتجر', 'Storefront')}</Link>
@@ -61,7 +73,7 @@ function Inner({ title, ownerOnly, children }: { title: string; ownerOnly?: bool
   const pending = summary.data?.pendingOrderCount ?? 0;
   if (me.isLoading) return <Skeleton />;
   if (me.isError && (me.status === 403)) return <Redirect to="/" />;
-  if (!me.identity) return <NeutralError retry={() => me.refetch()} />;
+  if (!me.identity) return <NeutralError retry={() => me.refetch()} status={me.status} />;
   if (ownerOnly && me.identity.role !== 'owner') return <Redirect to="/admin" />;
   const isOwner = me.identity.role === 'owner';
   const out = () => signOut({ redirectUrl: basePath || '/' });
