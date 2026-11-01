@@ -12,10 +12,9 @@ export default function ProductPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { t, lang } = useLang();
   const [, setLocation] = useLocation();
-  const { add } = useCart();
+  const { add, lines, setQty } = useCart();
   const { data: p, isLoading, isError, refetch } = useGetProduct(id);
   const tags = useListTags();
-  const [qty, setQty] = useState(0);
   const [msg, setMsg] = useState('');
 
   const name = p ? (lang === 'ar' ? p.nameArabic : p.nameEnglish) : t('منتج', 'Product');
@@ -45,13 +44,39 @@ export default function ProductPage() {
 
   const out = p.stock <= 0;
   const max = Math.min(p.stock, 25);
+  const qty = lines.find((line) => line.productId === p.id)?.quantity ?? 0;
   const tagMap = new Map(tags.data?.map((x) => [x.slug, lang === 'ar' ? x.nameArabic : x.nameEnglish]));
-  const doAdd = (go: boolean) => {
-    if (qty < 1) return;
-    const r = add(p, qty);
-    if (r === 'limit') return setMsg(t('وصلت للحد المتاح في السلة', 'Cart already at available stock'));
+  const changeQty = (next: number) => {
+    if (next <= 0) {
+      setQty(p.id, 0);
+      setMsg('');
+      return;
+    }
+    if (next > max) {
+      setMsg(t('وصلت للحد المتاح في السلة', 'Cart already at available stock'));
+      return;
+    }
+    if (qty === 0) {
+      const result = add(p, next);
+      if (result === 'out') return setMsg(t('نفد من المخزون', 'Out of stock'));
+      if (result === 'limit') return setMsg(t('وصلت للحد المتاح في السلة', 'Cart already at available stock'));
+    } else {
+      setQty(p.id, next);
+    }
+    setMsg('');
+  };
+  const handleCartAction = () => {
+    if (qty > 0) {
+      setLocation('/cart');
+      return;
+    }
+    const result = add(p, 1);
+    if (result === 'out') return setMsg(t('نفد من المخزون', 'Out of stock'));
+    if (result === 'limit') return setMsg(t('وصلت للحد المتاح في السلة', 'Cart already at available stock'));
     setMsg(t('أضيف إلى السلة', 'Added to cart'));
-    if (go) setLocation('/checkout');
+  };
+  const buyNow = () => {
+    if (qty > 0) setLocation('/checkout');
   };
 
   return (
@@ -79,16 +104,16 @@ export default function ProductPage() {
           {!out && (
             <div className="flex items-center gap-3">
               <div className="flex h-11 items-center rounded-full border border-input bg-card">
-                <button onClick={() => setQty((q) => Math.max(0, q - 1))} className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="-" data-testid="button-qty-minus"><Minus size={16} /></button>
+                <button onClick={() => changeQty(qty - 1)} disabled={qty === 0} className="flex h-11 w-11 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40" aria-label="-" data-testid="button-qty-minus"><Minus size={16} /></button>
                 <span className="w-8 text-center font-mono font-bold" data-testid="text-qty">{qty}</span>
-                <button onClick={() => setQty((q) => Math.min(max, q + 1))} className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="+" data-testid="button-qty-plus"><Plus size={16} /></button>
+                <button onClick={() => changeQty(qty + 1)} disabled={qty >= max} className="flex h-11 w-11 cursor-pointer items-center justify-center disabled:cursor-not-allowed disabled:opacity-40" aria-label="+" data-testid="button-qty-plus"><Plus size={16} /></button>
               </div>
-              <button onClick={() => doAdd(false)} disabled={qty === 0} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart">
-                {msg === t('أضيف إلى السلة', 'Added to cart') ? <Check size={18} /> : <ShoppingCart size={18} />} {t('أضف للسلة', 'Add to cart')}
+              <button onClick={handleCartAction} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart">
+                {msg === t('أضيف إلى السلة', 'Added to cart') ? <Check size={18} /> : <ShoppingCart size={18} />} {qty > 0 ? t('عرض السلة', 'View cart') : t('أضف للسلة', 'Add to cart')}
               </button>
             </div>
           )}
-          {!out && <button onClick={() => doAdd(true)} disabled={qty === 0} className={btnDark} data-testid="button-buy-now">{t('اشترِ الآن', 'Buy now')}</button>}
+          {!out && <button onClick={buyNow} disabled={qty === 0} className={btnDark} data-testid="button-buy-now">{t('اشترِ الآن', 'Buy now')}</button>}
           {msg && <p className="text-sm text-muted-foreground" data-testid="text-cart-msg">{msg}</p>}
         </div>
       </div>

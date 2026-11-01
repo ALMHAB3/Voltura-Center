@@ -70,8 +70,21 @@ test("product quantity can decrease back to zero",async({page,request})=>{
   await expect(page.getByTestId("text-qty")).toHaveText("0");
   await page.getByTestId("button-qty-plus").click();
   await expect(page.getByTestId("text-qty")).toHaveText("1");
+  await expect.poll(async()=>page.evaluate(()=>{
+    const lines=JSON.parse(localStorage.getItem("voltura-cart")||"[]");
+    return lines.find((line:{productId:string})=>line.productId===location.pathname.split("/").pop())?.quantity??0;
+  })).toBe(1);
   await page.getByTestId("button-qty-minus").click();
   await expect(page.getByTestId("text-qty")).toHaveText("0");
-  await expect(page.getByTestId("button-add-to-cart")).toBeDisabled();
+  await expect(page.getByTestId("button-qty-minus")).toBeDisabled();
+  await expect.poll(async()=>page.evaluate(()=>{
+    const lines=JSON.parse(localStorage.getItem("voltura-cart")||"[]");
+    return lines.some((line:{productId:string})=>line.productId===location.pathname.split("/").pop());
+  })).toBe(false);
+  await expect(page.getByTestId("button-add-to-cart")).toBeEnabled();
   await expect(page.getByTestId("button-buy-now")).toBeDisabled();
+  await page.getByTestId("button-add-to-cart").click();
+  await expect(page.getByTestId("text-qty")).toHaveText("1");
+  await page.getByTestId("button-add-to-cart").click();
+  await expect(page.getByTestId(`row-cart-${product.id}`)).toBeVisible();
 });
