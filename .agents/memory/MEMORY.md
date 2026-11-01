@@ -1,0 +1,1 @@
+- [External database connectivity](external-database-connectivity.md) — distinguish IPv6-only direct Supabase endpoints from unavailable databases.

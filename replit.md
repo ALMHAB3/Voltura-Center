@@ -26,7 +26,7 @@ Required secrets: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_S
 
 Both Supabase URL settings must be full HTTPS project URLs. The database connection must point to the existing application database. Preserve the external database and Supabase providers; do not migrate, recreate, seed, or change existing records just to make the preview work.
 
-Existing admin ownership configuration uses `OWNER_EMAIL`; delegated administration is governed by the existing access checks. Never bypass these checks for testing.
+Existing admin ownership configuration uses `ADMIN_EMAILS`, which must contain exactly one owner email; delegated administration is governed by the existing access checks. Never bypass these checks for testing.
 
 Optional site settings: `SITE_URL`, `APP_ORIGIN`, and `VITE_SITE_URL`. Configure these only for the actual published domain. Sitemap generation explicitly requires a published site setting.
 
