@@ -10,10 +10,8 @@ export type OrderStatusUpdateStatus = typeof OrderStatusUpdateStatus[keyof typeo
 
 
 export const OrderStatusUpdateStatus = {
-  pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;

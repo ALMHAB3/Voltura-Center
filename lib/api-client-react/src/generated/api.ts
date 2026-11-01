@@ -1886,7 +1886,7 @@ export const getTrackOrdersUrl = (params: TrackOrdersParams,) => {
 }
 
 /**
- * @summary Find recent order statuses by customer phone number
+ * @summary Find recent orders by tracking number or phone number
  */
 export const trackOrders = async (params: TrackOrdersParams, options?: Parameters<typeof customFetch>[1]): Promise<OrderTracking[]> => {
 
@@ -1957,7 +1957,7 @@ export function useTrackOrders<TData = Awaited<ReturnType<typeof trackOrders>>, 
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Find recent order statuses by customer phone number
+ * @summary Find recent orders by tracking number or phone number
  */
 
 export function useTrackOrders<TData = Awaited<ReturnType<typeof trackOrders>>, TError = ErrorType<BadRequestResponse>>(

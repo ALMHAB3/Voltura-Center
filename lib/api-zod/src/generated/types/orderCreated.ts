@@ -5,12 +5,13 @@
  * Voltura Center storefront, order tracking, and protected catalog management API
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderCreatedPaymentMethod } from './orderCreatedPaymentMethod';
 import type { OrderCreatedStatus } from './orderCreatedStatus';
 
 export interface OrderCreated {
-  id: string;
   orderNumber: string;
   status: OrderCreatedStatus;
+  paymentMethod: OrderCreatedPaymentMethod;
   totalPrice: number;
   createdAt: Date;
 }

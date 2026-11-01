@@ -11,9 +11,8 @@ export type ListAdminOrdersStatus = typeof ListAdminOrdersStatus[keyof typeof Li
 
 export const ListAdminOrdersStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { z } from "zod";
 import rateLimit from "express-rate-limit";
+import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse, UpdateOrderStatusResponse } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/admin";
 import { numericId, StoreError } from "../lib/store-db";
 import { placeStoreOrder, trackStoreOrders, queryStoreOrders, transitionStoreOrder } from "../lib/store-orders";
@@ -17,23 +18,23 @@ export const CheckoutInput=z.object({
 router.post("/orders",checkoutLimit,async(req,res)=>{
   const parsed=CheckoutInput.safeParse(req.body);
   if(!parsed.success) throw new StoreError("invalid","Please check the order details.");
-  res.set("Cache-Control","no-store").status(201).json(await placeStoreOrder(parsed.data));
+  res.set("Cache-Control","no-store").status(201).json(CreateOrderResponse.parse(await placeStoreOrder(parsed.data)));
 });
 router.get("/orders/track",trackLimit,async(req,res)=>{
   const q=z.string().trim().min(1).max(80).safeParse(req.query.q);
   if(!q.success) throw new StoreError("invalid_query","Enter a tracking ID or a phone.");
-  res.set("Cache-Control","no-store").json(await trackStoreOrders(q.data));
+  res.set("Cache-Control","no-store").json(TrackOrdersResponse.parse(await trackStoreOrders(q.data)));
 });
 router.get("/admin/orders",requireAdmin,async(req,res)=>{
   const parsed=z.object({status:z.enum(["pending","approved","shipped","completed","returned"]).optional(),
     q:z.string().trim().max(80).optional(),limit:z.coerce.number().int().min(1).max(200).default(100),
     offset:z.coerce.number().int().min(0).default(0)}).safeParse(req.query);
   if(!parsed.success) throw new StoreError("invalid","Invalid order filters.");
-  res.set("Cache-Control","no-store").json(await queryStoreOrders(parsed.data));
+  res.set("Cache-Control","no-store").json(ListAdminOrdersResponse.parse(await queryStoreOrders(parsed.data)));
 });
 router.patch("/admin/orders/:id",requireAdmin,async(req,res)=>{
   const parsed=z.object({status:z.enum(["approved","shipped","completed","returned"])}).safeParse(req.body);
   if(!numericId.test(String(req.params.id))||!parsed.success) throw new StoreError("invalid","Invalid order status.");
-  res.set("Cache-Control","no-store").json(await transitionStoreOrder(String(req.params.id),parsed.data.status));
+  res.set("Cache-Control","no-store").json(UpdateOrderStatusResponse.parse(await transitionStoreOrder(String(req.params.id),parsed.data.status)));
 });
 export default router;

@@ -315,15 +315,15 @@ paths:
     get:
       operationId: trackOrders
       tags: [orders]
-      summary: Find recent order statuses by customer phone number
+      summary: Find recent orders by tracking number or phone number
       parameters:
-        - name: phone
+        - name: q
           in: query
           required: true
           schema:
             type: string
-            minLength: 7
-            maxLength: 24
+            minLength: 1
+            maxLength: 80
       responses:
         "200":
           description: Matching order status summaries
@@ -838,9 +838,9 @@ paths:
       security:
         - SupabaseBearer: []
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, shipped, completed, returned] } }
         - { name: q, in: query, schema: { type: string } }
-        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
       responses:
         "200":
@@ -1190,21 +1190,31 @@ components:
     OrderCreated:
       type: object
       properties:
-        id: { type: string }
         orderNumber: { type: string }
-        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        status: { type: string, enum: [pending, approved, shipped, completed, returned] }
+        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
-      required: [id, orderNumber, status, totalPrice, createdAt]
+      required: [orderNumber, status, paymentMethod, totalPrice, createdAt]
     OrderTracking:
       type: object
       properties:
         orderNumber: { type: string }
-        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        status: { type: string, enum: [pending, approved, shipped, completed, returned] }
+        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer] }
         totalPrice: { type: number }
-        itemCount: { type: integer }
         createdAt: { type: string, format: date-time }
-      required: [orderNumber, status, totalPrice, itemCount, createdAt]
+        updatedAt: { type: string, format: date-time }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/TrackedOrderItem" }
+      required: [orderNumber, status, paymentMethod, totalPrice, createdAt, updatedAt, items]
+    TrackedOrderItem:
+      type: object
+      properties:
+        productName: { type: string }
+        quantity: { type: integer, minimum: 1 }
+      required: [productName, quantity]
     RewardsSummary:
       type: object
       properties:
@@ -1263,19 +1273,18 @@ components:
         id: { type: string }
         orderNumber: { type: string }
         customerName: { type: string }
-        customerEmail: { type: ["string", "null"] }
         phone: { type: string }
-        city: { type: string }
-        address: { type: string }
+        region: { type: string }
+        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer] }
         note: { type: ["string", "null"] }
-        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        status: { type: string, enum: [pending, approved, shipped, completed, returned] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
-        receivedAt: { type: ["string", "null"], format: date-time }
+        updatedAt: { type: string, format: date-time }
         items:
           type: array
           items: { $ref: "#/components/schemas/AdminOrderItem" }
-      required: [id, orderNumber, customerName, customerEmail, phone, city, address, note, status, totalPrice, createdAt, receivedAt, items]
+      required: [id, orderNumber, customerName, phone, region, paymentMethod, note, status, totalPrice, createdAt, updatedAt, items]
     ReceiptNotification:
       type: object
       properties:
@@ -1303,5 +1312,5 @@ components:
     OrderStatusUpdate:
       type: object
       properties:
-        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        status: { type: string, enum: [approved, shipped, completed, returned] }
       required: [status]

@@ -3,7 +3,14 @@ import { test, expect } from "@playwright/test";
 test("public navigation, language, empty catalog/cart, tracking, and protected admin",async({page,request},info)=>{
   const failures:string[]=[];
   page.on("pageerror",error=>failures.push(error.message));
-  const health=await request.get("/api/healthz");
+  let health: Awaited<ReturnType<typeof request.get>> | undefined;
+  for (let attempt=0;attempt<20;attempt++) {
+    try {
+      health=await request.get("/api/healthz",{timeout:1500});
+      if(health.ok()) break;
+    } catch {}
+    await new Promise(resolve=>setTimeout(resolve,500));
+  }
   expect(health.status()).toBe(200);
   const products=await request.get("/api/products?limit=1");
   expect(products.status()).toBe(200);

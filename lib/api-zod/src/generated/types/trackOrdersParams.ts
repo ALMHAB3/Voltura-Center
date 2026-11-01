@@ -8,8 +8,8 @@
 
 export type TrackOrdersParams = {
 /**
- * @minLength 7
- * @maxLength 24
+ * @minLength 1
+ * @maxLength 80
  */
-phone: string;
+q: string;
 };

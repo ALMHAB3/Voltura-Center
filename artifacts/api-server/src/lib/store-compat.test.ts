@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { saveProduct, storeProduct, storeProducts } from "./store-catalog";
-import { placeStoreOrder, transitionStoreOrder, queryStoreOrders, orderFingerprint } from "./store-orders";
+import { placeStoreOrder, transitionStoreOrder, queryStoreOrders, orderFingerprint, trackStoreOrders } from "./store-orders";
 import { numericId } from "./store-db";
+import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse } from "@workspace/api-zod";
 
 test("numeric identifiers and canonical checkout fingerprints",()=>{
   assert.ok(numericId.test("123"));
@@ -66,9 +67,17 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
     });
     await t.test("guest checkout snapshots prices and decrements available stock",async()=>{
       placed=await placeStoreOrder(request,client);
+      CreateOrderResponse.parse(placed);
       assert.equal(placed.paymentMethod,"cash_on_delivery");
       assert.equal(placed.totalPrice,price*2);
       assert.equal((await storeProduct(product.id,client)).stock,3);
+    });
+    await t.test("tracking and admin order APIs match their generated contracts",async()=>{
+      const tracked=await trackStoreOrders(placed.orderNumber,client);
+      assert.equal(TrackOrdersResponse.parse(tracked).length,1);
+      assert.equal((await trackStoreOrders(request.phone,client)).length,1);
+      const adminOrders=await queryStoreOrders({q:placed.orderNumber,limit:10,offset:0},client);
+      assert.equal(ListAdminOrdersResponse.parse(adminOrders).items.length,1);
     });
     await t.test("idempotent retries do not charge stock twice or accept changed requests",async()=>{
       assert.deepEqual(await placeStoreOrder(request,client),placed);

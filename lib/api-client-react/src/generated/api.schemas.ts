@@ -356,17 +356,24 @@ export type OrderCreatedStatus = typeof OrderCreatedStatus[keyof typeof OrderCre
 
 export const OrderCreatedStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
+} as const;
+
+export type OrderCreatedPaymentMethod = typeof OrderCreatedPaymentMethod[keyof typeof OrderCreatedPaymentMethod];
+
+
+export const OrderCreatedPaymentMethod = {
+  cash_on_delivery: 'cash_on_delivery',
+  bank_transfer: 'bank_transfer',
 } as const;
 
 export interface OrderCreated {
-  id: string;
   orderNumber: string;
   status: OrderCreatedStatus;
+  paymentMethod: OrderCreatedPaymentMethod;
   totalPrice: number;
   createdAt: string;
 }
@@ -376,19 +383,34 @@ export type OrderTrackingStatus = typeof OrderTrackingStatus[keyof typeof OrderT
 
 export const OrderTrackingStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;
+
+export type OrderTrackingPaymentMethod = typeof OrderTrackingPaymentMethod[keyof typeof OrderTrackingPaymentMethod];
+
+
+export const OrderTrackingPaymentMethod = {
+  cash_on_delivery: 'cash_on_delivery',
+  bank_transfer: 'bank_transfer',
+} as const;
+
+export interface TrackedOrderItem {
+  productName: string;
+  /** @minimum 1 */
+  quantity: number;
+}
 
 export interface OrderTracking {
   orderNumber: string;
   status: OrderTrackingStatus;
+  paymentMethod: OrderTrackingPaymentMethod;
   totalPrice: number;
-  itemCount: number;
   createdAt: string;
+  updatedAt: string;
+  items: TrackedOrderItem[];
 }
 
 export interface RewardsSummary {
@@ -425,16 +447,23 @@ export interface AdminAccessList {
   grants: AdminAccessGrant[];
 }
 
+export type AdminOrderPaymentMethod = typeof AdminOrderPaymentMethod[keyof typeof AdminOrderPaymentMethod];
+
+
+export const AdminOrderPaymentMethod = {
+  cash_on_delivery: 'cash_on_delivery',
+  bank_transfer: 'bank_transfer',
+} as const;
+
 export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];
 
 
 export const AdminOrderStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;
 
 export interface AdminOrderItem {
@@ -450,18 +479,15 @@ export interface AdminOrder {
   id: string;
   orderNumber: string;
   customerName: string;
-  /** @nullable */
-  customerEmail: string | null;
   phone: string;
-  city: string;
-  address: string;
+  region: string;
+  paymentMethod: AdminOrderPaymentMethod;
   /** @nullable */
   note: string | null;
   status: AdminOrderStatus;
   totalPrice: number;
   createdAt: string;
-  /** @nullable */
-  receivedAt: string | null;
+  updatedAt: string;
   items: AdminOrderItem[];
 }
 
@@ -494,12 +520,10 @@ export type OrderStatusUpdateStatus = typeof OrderStatusUpdateStatus[keyof typeo
 
 
 export const OrderStatusUpdateStatus = {
-  pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;
 
 export interface OrderStatusUpdate {
@@ -577,10 +601,10 @@ export const ListProductsSort = {
 
 export type TrackOrdersParams = {
 /**
- * @minLength 7
- * @maxLength 24
+ * @minLength 1
+ * @maxLength 80
  */
-phone: string;
+q: string;
 };
 
 export type GetRewardsParams = {
@@ -609,7 +633,7 @@ status?: ListAdminOrdersStatus;
 q?: string;
 /**
  * @minimum 1
- * @maximum 100
+ * @maximum 200
  */
 limit?: number;
 /**
@@ -623,10 +647,9 @@ export type ListAdminOrdersStatus = typeof ListAdminOrdersStatus[keyof typeof Li
 
 export const ListAdminOrdersStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;
 

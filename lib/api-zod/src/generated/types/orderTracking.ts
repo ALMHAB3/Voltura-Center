@@ -5,12 +5,16 @@
  * Voltura Center storefront, order tracking, and protected catalog management API
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderTrackingPaymentMethod } from './orderTrackingPaymentMethod';
 import type { OrderTrackingStatus } from './orderTrackingStatus';
+import type { TrackedOrderItem } from './trackedOrderItem';
 
 export interface OrderTracking {
   orderNumber: string;
   status: OrderTrackingStatus;
+  paymentMethod: OrderTrackingPaymentMethod;
   totalPrice: number;
-  itemCount: number;
   createdAt: Date;
+  updatedAt: Date;
+  items: TrackedOrderItem[];
 }

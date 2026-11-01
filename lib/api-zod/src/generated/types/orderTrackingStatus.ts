@@ -11,9 +11,8 @@ export type OrderTrackingStatus = typeof OrderTrackingStatus[keyof typeof OrderT
 
 export const OrderTrackingStatus = {
   pending: 'pending',
-  confirmed: 'confirmed',
-  processing: 'processing',
+  approved: 'approved',
   shipped: 'shipped',
   completed: 'completed',
-  cancelled: 'cancelled',
+  returned: 'returned',
 } as const;

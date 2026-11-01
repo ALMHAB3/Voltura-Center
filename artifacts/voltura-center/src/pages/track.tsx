@@ -30,7 +30,12 @@ export default function TrackPage() {
     : code === 'rate_limited'
       ? t('محاولات كثيرة. حاول مجدداً بعد قليل.', 'Too many attempts. Please try again shortly.')
       : t('تعذر جلب حالة الطلب. حاول مرة أخرى.', 'Could not load the order status. Please try again.');
-  const date = (iso: string) => new Date(iso).toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB');
+  const date = (iso: string) => {
+    const parsed=new Date(iso);
+    return Number.isNaN(parsed.getTime())?'—':parsed.toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB');
+  };
+  const statusLabel=(status:string)=>t(...(STATUS[status]??['حالة غير معروفة','Status unavailable']));
+  const statusHint=(status:string)=>t(...(STATUS_HINT[status]??['يرجى التواصل مع المتجر لمزيد من المعلومات.','Please contact the store for more information.']));
 
   return (
     <Shell>
@@ -60,12 +65,12 @@ export default function TrackPage() {
                     <div className="font-mono text-lg font-bold" dir="ltr">{o.orderNumber}</div>
                     <div className="text-xs text-muted-foreground">{date(o.createdAt)}</div>
                   </div>
-                  <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" data-testid={`status-${o.orderNumber}`}>{t(...STATUS[o.status]!)}</span>
+                   <span className="rounded-full bg-primary px-3 py-1 text-xs font-bold text-primary-foreground" data-testid={`status-${o.orderNumber}`}>{statusLabel(o.status)}</span>
                 </div>
                 <OrderStatusBar status={o.status} />
-                <p className="text-sm">{t(...STATUS_HINT[o.status]!)}</p>
+                <p className="text-sm">{statusHint(o.status)}</p>
                 <ul className="space-y-1 border-t border-border pt-3 text-sm">
-                  {o.items.map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity} × {i.productName}</span></li>)}
+                  {(Array.isArray(o.items)?o.items:[]).map((i, n) => <li key={n} className="flex justify-between gap-3"><span>{i.quantity} × {i.productName||t('منتج','Product')}</span></li>)}
                 </ul>
                 <div className="flex items-center justify-between border-t border-border pt-3 text-sm">
                   <span className="text-muted-foreground">{t(...PAYMENT[o.paymentMethod]!)}</span>

@@ -6,23 +6,21 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { AdminOrderItem } from './adminOrderItem';
+import type { AdminOrderPaymentMethod } from './adminOrderPaymentMethod';
 import type { AdminOrderStatus } from './adminOrderStatus';
 
 export interface AdminOrder {
   id: string;
   orderNumber: string;
   customerName: string;
-  /** @nullable */
-  customerEmail: string | null;
   phone: string;
-  city: string;
-  address: string;
+  region: string;
+  paymentMethod: AdminOrderPaymentMethod;
   /** @nullable */
   note: string | null;
   status: AdminOrderStatus;
   totalPrice: number;
   createdAt: Date;
-  /** @nullable */
-  receivedAt: Date | null;
+  updatedAt: Date;
   items: AdminOrderItem[];
 }

@@ -12,7 +12,7 @@ status?: ListAdminOrdersStatus;
 q?: string;
 /**
  * @minimum 1
- * @maximum 100
+ * @maximum 200
  */
 limit?: number;
 /**

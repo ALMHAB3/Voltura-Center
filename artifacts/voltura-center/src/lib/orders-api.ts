@@ -1,4 +1,5 @@
 import { customFetch } from '@workspace/api-client-react';
+import { TrackOrdersResponse } from '@workspace/api-zod';
 
 export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned';
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer';
@@ -26,7 +27,12 @@ export interface AdminOrder {
 
 const json = { 'Content-Type': 'application/json' };
 export const placeOrder = (body: NewOrder) => customFetch<PlacedOrder>('/api/orders', { method: 'POST', headers: json, body: JSON.stringify(body) });
-export const trackOrders = (q: string) => customFetch<TrackedOrder[]>(`/api/orders/track?q=${encodeURIComponent(q)}`);
+export async function trackOrders(q: string): Promise<TrackedOrder[]> {
+  const payload=await customFetch<unknown>(`/api/orders/track?q=${encodeURIComponent(q)}`);
+  const parsed=TrackOrdersResponse.safeParse(payload);
+  if(!parsed.success) throw new TypeError('The order tracking response was invalid.');
+  return parsed.data as unknown as TrackedOrder[];
+}
 export const fetchAdminOrders = (status: string, q: string) => {
   const params = new URLSearchParams({ limit: '100' });
   if (status) params.set('status', status);
