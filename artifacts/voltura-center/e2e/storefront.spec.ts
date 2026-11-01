@@ -32,6 +32,12 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
 
   await page.goto("/");
   await expect(page.getByTestId("link-logo").first()).toBeVisible();
+  const trendingSection=page.getByTestId("section-trending");
+  const staffPicksSection=page.getByTestId("section-staff-picks");
+  await expect(trendingSection).toBeVisible();
+  await expect(staffPicksSection).toBeVisible();
+  const featuredSectionOrder=await page.locator('[data-testid="section-trending"],[data-testid="section-staff-picks"]').evaluateAll((sections)=>sections.map((section)=>section.getAttribute("data-testid")));
+  expect(featuredSectionOrder).toEqual(["section-trending","section-staff-picks"]);
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
   await page.screenshot({path:`../../generated-artifacts/playwright/${info.project.name}-home.jpg`});
   await page.getByTestId("button-menu").click();

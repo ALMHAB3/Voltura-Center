@@ -82,9 +82,14 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="mx-auto mt-14 max-w-6xl px-4">
+      <section className="mx-auto mt-14 max-w-6xl px-4" data-testid="section-trending">
         <h2 className="mb-5 font-display text-2xl font-bold md:text-4xl">{t('الأكثر رواجاً', 'Trending now')}</h2>
         <ProductGrid items={trending.data?.items} isLoading={trending.isLoading} isError={trending.isError} refetch={trending.refetch} />
+      </section>
+
+      <section className="mx-auto mt-16 max-w-6xl px-4" data-testid="section-staff-picks">
+        <h2 className="mb-5 font-display text-2xl font-bold md:text-4xl">{t('مختارات الفريق', 'Staff picks')}</h2>
+        <ProductGrid items={featured.data?.items} isLoading={featured.isLoading} isError={featured.isError} refetch={featured.refetch} />
       </section>
 
       <section className="mx-auto mt-16 max-w-6xl px-4">
@@ -104,11 +109,6 @@ export default function Home() {
             </div>
           ))}
         </div>
-      </section>
-
-      <section className="mx-auto mt-16 max-w-6xl px-4">
-        <h2 className="mb-5 font-display text-2xl font-bold md:text-4xl">{t('مختارات الفريق', 'Staff picks')}</h2>
-        <ProductGrid items={featured.data?.items} isLoading={featured.isLoading} isError={featured.isError} refetch={featured.refetch} />
       </section>
 
       <section className="mx-auto mt-16 max-w-6xl px-4">
