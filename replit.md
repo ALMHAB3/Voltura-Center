@@ -1,45 +1,39 @@
-# [Project name]
+# Voltura Center
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An Arabic/English electronics storefront with a catalog, cart, checkout, order tracking, and protected administration.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- Frontend workflow: `artifacts/voltura-center: web`
+- Backend workflow: `artifacts/api-server: API Server`
+- Run services through their managed workflows; they supply ports and preview routing.
+- `pnpm --filter @workspace/voltura-center test` — existing frontend tests
+- `pnpm run typecheck` — workspace type checks
+- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and validation schemas
 
-## Stack
+## Stack and source
 
-- pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
-- Build: esbuild (CJS bundle)
+- React, Vite, Tailwind, wouter, React Query: `artifacts/voltura-center`
+- Express API: `artifacts/api-server`
+- API contract: `lib/api-spec/openapi.yaml`
+- Database schema: `lib/db/src/schema`
+- Supabase supplies authentication and image storage. PostgreSQL supplies application records.
+- Original imported source is retained in `.migration-backup`, excluded from publishing.
 
-## Where things live
+## Connections
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+Required secrets: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
-## Architecture decisions
+Both Supabase URL settings must be full HTTPS project URLs. The database connection must point to the existing application database. Preserve the external database and Supabase providers; do not migrate, recreate, seed, or change existing records just to make the preview work.
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+Existing admin ownership configuration uses `OWNER_EMAIL`; delegated administration is governed by the existing access checks. Never bypass these checks for testing.
 
-## Product
+Optional site settings: `SITE_URL`, `APP_ORIGIN`, and `VITE_SITE_URL`. Configure these only for the actual published domain. Sitemap generation explicitly requires a published site setting.
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+## Routing
 
-## User preferences
+The web artifact owns `/`; the backend owns `/api`. Use the shared proxy for backend calls, without a Vite localhost proxy. Customer routes and `/admin` routes are preserved from the import.
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+## Migration verification
 
-## Gotchas
-
-_Populate as you build — sharp edges, "always run X before Y" rules._
-
-## Pointers
-
-- See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+The restored frontend tests and frontend/backend type checks pass. API health responds successfully. Live catalog and browser verification must also pass before declaring the port complete; test failures caused by unavailable external services must not be hidden with mock data or authentication bypasses.

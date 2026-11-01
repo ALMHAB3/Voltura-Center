@@ -3,20 +3,198 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Voltura Center storefront, order tracking, and protected catalog management API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: catalog
+  - name: orders
+  - name: admin
+security: []
 paths:
+  /storage/legacy-images:
+    get:
+      operationId: inventoryLegacyImages
+      tags: [admin]
+      summary: Read-only legacy image inventory; unknown history is never assumed unused
+      parameters:
+        - name: after
+          in: query
+          schema: { type: string, maxLength: 150 }
+      responses:
+        "200":
+          description: Admin-only keyset-paginated inventory (25 images)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LegacyImageInventory" }
+  /storage/legacy-images/reconcile:
+    post:
+      operationId: reconcileLegacyImage
+      tags: [admin]
+      summary: Read-only historical location and live ownership verification
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegacyImageEvidence" }
+      responses:
+        "200":
+          description: Short-lived review, no database or object changes
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LegacyImageReview" }
+        "409":
+          $ref: "#/components/responses/BadRequest"
+  /storage/legacy-images/cleanup:
+    post:
+      operationId: cleanupSelectedLegacyImages
+      tags: [admin]
+      summary: Explicit reviewed selection; defaults to dry-run, never backfills provenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LegacyImageSelection" }
+      responses:
+        "200":
+          description: Aggregate PII-free audit counts; unprocessed selections require another run
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ImageCleanupCounts" }
+        "409":
+          $ref: "#/components/responses/BadRequest"
+  /account/orders/{id}/receive:
+    post:
+      operationId: confirmOrderReceipt
+      tags: [orders]
+      summary: Customer confirms receipt of their own shipped order
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Receipt confirmed, safe to retry
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminOrder" }
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+  /admin/receipt-notifications:
+    get:
+      operationId: listReceiptNotifications
+      tags: [admin]
+      summary: Unread customer receipt confirmations
+      responses:
+        "200":
+          description: Receipt notifications
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ReceiptNotificationList" }
+  /admin/receipt-notifications/{id}/read:
+    post:
+      operationId: markReceiptNotificationRead
+      tags: [admin]
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Notification marked read
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /account/profile:
+    get:
+      operationId: getCustomerProfile
+      tags: [orders]
+      responses:
+        "200":
+          description: Signed-in customer profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerProfile" }
+    put:
+      operationId: saveCustomerProfile
+      tags: [orders]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CustomerProfileInput" }
+      responses:
+        "200":
+          description: Saved customer profile
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CustomerProfile" }
+  /account/orders:
+    get:
+      operationId: listCustomerOrders
+      tags: [orders]
+      responses:
+        "200":
+          description: Orders owned by the signed-in customer
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminOrder" }
+  /storage/uploads/request-url:
+    post:
+      operationId: requestUploadUrl
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UploadUrlRequest" }
+      responses:
+        "200":
+          description: Admin-only signed image upload
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UploadUrlResponse" }
+  /storage/uploads/complete:
+    post:
+      operationId: completeImageUpload
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ImageUploadCompletion"
+      responses:
+        "200":
+          description: Validated public product image
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  imageUrl: { type: string }
+                required: [imageUrl]
+  /storage/objects/{objectPath}:
+    get:
+      operationId: getStorageObject
+      tags: [catalog]
+      parameters:
+        - name: objectPath
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "200":
+          description: Validated product image content
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +202,1106 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /products:
+    get:
+      operationId: listProducts
+      tags: [catalog]
+      summary: Search and filter published products
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: productIds, in: query, style: form, explode: true, schema: { type: array, items: { type: string } } }
+        - { name: categoryIds, in: query, style: form, explode: true, schema: { type: array, items: { type: string } } }
+        - { name: brandIds, in: query, style: form, explode: true, schema: { type: array, items: { type: string } } }
+        - { name: tags, in: query, style: form, explode: true, schema: { type: array, items: { type: string } } }
+        - { name: inStock, in: query, schema: { type: boolean } }
+        - { name: trending, in: query, schema: { type: boolean } }
+        - { name: minPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [featured, price-asc, price-desc, newest] } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Matching products and count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductList"
+  /products/{id}:
+    get:
+      operationId: getProduct
+      tags: [catalog]
+      summary: Read one published product
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "200":
+          description: Product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /categories:
+    get:
+      operationId: listCategories
+      tags: [catalog]
+      summary: List product categories
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+  /brands:
+    get:
+      operationId: listBrands
+      tags: [catalog]
+      summary: List product brands
+      responses:
+        "200":
+          description: Brands
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Brand"
+  /tags:
+    get:
+      operationId: listTags
+      tags: [catalog]
+      summary: List product tags and specifications
+      responses:
+        "200":
+          description: Tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+  /orders:
+    post:
+      operationId: createOrder
+      tags: [orders]
+      summary: Place a customer order
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderInput"
+      responses:
+        "201":
+          description: Order accepted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OrderCreated"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "409":
+          description: A requested product is no longer available in the requested quantity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /orders/track:
+    get:
+      operationId: trackOrders
+      tags: [orders]
+      summary: Find recent order statuses by customer phone number
+      parameters:
+        - name: phone
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 7
+            maxLength: 24
+      responses:
+        "200":
+          description: Matching order status summaries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/OrderTracking"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /rewards:
+    get:
+      operationId: getRewards
+      tags: [orders]
+      summary: Calculate loyalty points for completed orders belonging to a phone number
+      parameters:
+        - name: phone
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 7
+            maxLength: 24
+      responses:
+        "200":
+          description: Rewards summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RewardsSummary"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+  /admin/me:
+    get:
+      operationId: getAdminMe
+      tags: [admin]
+      summary: Check authenticated account's admin access
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Admin identity
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminIdentity"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/access:
+    get:
+      operationId: getAdminAccess
+      tags: [admin]
+      summary: Owner-only list of delegated administrators
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Owner and delegated access
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccessList" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: grantAdminAccess
+      tags: [admin]
+      summary: Owner-only grant to a verified email account
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminAccessInput" }
+      responses:
+        "200":
+          description: Saved access grant
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminAccessGrant" }
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+        "415":
+          $ref: "#/components/responses/BadRequest"
+  /admin/access/{email}:
+    delete:
+      operationId: revokeAdminAccess
+      tags: [admin]
+      summary: Owner-only revoke delegated access; cannot revoke the owner
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: email
+          in: path
+          required: true
+          schema: { type: string, format: email }
+      responses:
+        "204":
+          description: Delegation revoked
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/BadRequest"
+  /admin/summary:
+    get:
+      operationId: getAdminSummary
+      tags: [admin]
+      summary: Get store totals and recent order activity
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminSummary"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/products:
+    get:
+      operationId: listAdminProducts
+      tags: [admin]
+      summary: List products for catalog management
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Products
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProductList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createProduct
+      tags: [admin]
+      summary: Create a product
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: Created product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/products/{id}:
+    patch:
+      operationId: updateProduct
+      tags: [admin]
+      summary: Update a product
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductUpdate"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteProduct
+      tags: [admin]
+      summary: Delete a product
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Product deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/categories:
+    get:
+      operationId: listAdminCategories
+      tags: [admin]
+      summary: List categories for management
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Categories
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createCategory
+      tags: [admin]
+      summary: Create a category
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryInput"
+      responses:
+        "201":
+          description: Created category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/categories/{id}:
+    patch:
+      operationId: updateCategory
+      tags: [admin]
+      summary: Update a category
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CategoryUpdate"
+      responses:
+        "200":
+          description: Updated category
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Category"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteCategory
+      tags: [admin]
+      summary: Delete a category
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Category deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/brands:
+    get:
+      operationId: listAdminBrands
+      tags: [admin]
+      summary: List brands for management
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Brands
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Brand"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createBrand
+      tags: [admin]
+      summary: Create a brand
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandInput"
+      responses:
+        "201":
+          description: Created brand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Brand"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/brands/{id}:
+    patch:
+      operationId: updateBrand
+      tags: [admin]
+      summary: Update a brand
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BrandUpdate"
+      responses:
+        "200":
+          description: Updated brand
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Brand"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteBrand
+      tags: [admin]
+      summary: Delete a brand
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Brand deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/tags:
+    get:
+      operationId: listAdminTags
+      tags: [admin]
+      summary: List tags for management
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Tag"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createTag
+      tags: [admin]
+      summary: Create a product tag or specification
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagInput"
+      responses:
+        "201":
+          description: Created tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/tags/{id}:
+    patch:
+      operationId: updateTag
+      tags: [admin]
+      summary: Update a tag
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TagUpdate"
+      responses:
+        "200":
+          description: Updated tag
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Tag"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteTag
+      tags: [admin]
+      summary: Delete a tag
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      responses:
+        "204":
+          description: Tag deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+  /admin/orders:
+    get:
+      operationId: listAdminOrders
+      tags: [admin]
+      summary: List and filter customer orders
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 100 } }
+        - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+      responses:
+        "200":
+          description: Orders and count
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrderList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/orders/{id}:
+    patch:
+      operationId: updateOrderStatus
+      tags: [admin]
+      summary: Update an order's live status
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderStatusUpdate"
+      responses:
+        "200":
+          description: Updated order
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 components:
+  securitySchemes:
+    SupabaseBearer:
+      type: http
+      scheme: bearer
+      description: Supabase Auth access token sent in the Authorization Bearer header.
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+  responses:
+    BadRequest:
+      description: Invalid request
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Unauthorized:
+      description: Sign-in required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
+    Forbidden:
+      description: Administrator access required
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/Error"
   schemas:
+    LegacyImageInventory:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        nextCursor: { type: [string, "null"] }
+        items:
+          type: array
+          items:
+            type: object
+            required: [objectPath, imagePath, createdAt, locationKnown, completionKnown, attachmentHistory, referenced, claimed]
+            properties:
+              objectPath: { type: string }
+              imagePath: { type: [string, "null"] }
+              createdAt: { type: string }
+              locationKnown: { type: boolean }
+              completionKnown: { type: boolean }
+              attachmentHistory: { type: string, enum: [unknown, previously_attached] }
+              referenced: { type: boolean }
+              claimed: { type: boolean }
+    LegacyImageEvidence:
+      type: object
+      required: [objectPath, historicalStorageUrl, historicalLocationConfirmed, attachmentHistoryReviewed]
+      properties:
+        objectPath: { type: string, pattern: '^/objects/uploads/[0-9a-fA-F-]{36}$' }
+        historicalStorageUrl: { type: string, maxLength: 2000 }
+        historicalLocationConfirmed: { type: boolean, enum: [true] }
+        attachmentHistoryReviewed: { type: boolean, enum: [true] }
+    LegacyImageReview:
+      type: object
+      required: [objectPath, reviewToken, expiresAt, verifiedBytes, attachmentHistory]
+      properties:
+        objectPath: { type: string }
+        reviewToken: { type: string }
+        expiresAt: { type: string }
+        verifiedBytes: { type: number }
+        attachmentHistory: { type: string, enum: [unknown] }
+    LegacyImageSelection:
+      type: object
+      required: [selections]
+      properties:
+        dryRun: { type: boolean, default: true }
+        confirmDeletion: { type: boolean, default: false }
+        selections:
+          type: array
+          minItems: 1
+          maxItems: 25
+          items:
+            $ref: "#/components/schemas/LegacyImageSelectedItem"
+    LegacyImageSelectedItem:
+      type: object
+      required: [objectPath, reviewToken]
+      properties:
+        objectPath: { type: string, maxLength: 150 }
+        reviewToken: { type: string, minLength: 1, maxLength: 10000 }
+    ImageCleanupCounts:
+      type: object
+      required: [dryRun, examined, eligible, deleted, failed, protected]
+      properties:
+        dryRun: { type: boolean }
+        examined: { type: integer }
+        eligible: { type: integer }
+        deleted: { type: integer }
+        failed: { type: integer }
+        protected: { type: integer }
+    Error:
+      type: object
+      properties:
+        error: { type: string }
+      required: [error]
     HealthStatus:
       type: object
       properties:
-        status:
-          type: string
-      required:
-        - status
-
+        status: { type: string }
+      required: [status]
+    Category:
+      type: object
+      properties:
+        id: { type: string }
+        nameArabic: { type: string }
+        nameEnglish: { type: string }
+        slug: { type: string }
+        sortOrder: { type: integer }
+      required: [id, nameArabic, nameEnglish, slug, sortOrder]
+    CategoryInput:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        sortOrder: { type: integer, minimum: 0 }
+      required: [nameArabic, nameEnglish, slug]
+    CategoryUpdate:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        sortOrder: { type: integer, minimum: 0 }
+    Brand:
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        slug: { type: string }
+      required: [id, name, slug]
+    BrandInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+      required: [name, slug]
+    BrandUpdate:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+    Tag:
+      type: object
+      properties:
+        id: { type: string }
+        nameArabic: { type: string }
+        nameEnglish: { type: string }
+        slug: { type: string }
+        tagGroup: { type: string }
+      required: [id, nameArabic, nameEnglish, slug, tagGroup]
+    TagInput:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        tagGroup: { type: string, minLength: 1 }
+      required: [nameArabic, nameEnglish, slug, tagGroup]
+    TagUpdate:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        tagGroup: { type: string, minLength: 1 }
+    Product:
+      type: object
+      properties:
+        id: { type: string }
+        nameArabic: { type: string }
+        nameEnglish: { type: string }
+        descriptionArabic: { type: string }
+        descriptionEnglish: { type: string }
+        slug: { type: string }
+        sku: { type: string }
+        categoryId: { type: ["string", "null"] }
+        brandId: { type: ["string", "null"] }
+        categoryNameArabic: { type: ["string", "null"] }
+        categoryNameEnglish: { type: ["string", "null"] }
+        brandName: { type: ["string", "null"] }
+        price: { type: integer, minimum: 0 }
+        imageUrl: { type: ["string", "null"] }
+        stock: { type: integer, minimum: 0 }
+        trending: { type: boolean }
+        featured: { type: boolean }
+        tags:
+          type: array
+          items: { type: string }
+        createdAt: { type: string, format: date-time }
+      required: [id, nameArabic, nameEnglish, descriptionArabic, descriptionEnglish, slug, sku, categoryId, brandId, categoryNameArabic, categoryNameEnglish, brandName, price, imageUrl, stock, trending, featured, tags, createdAt]
+    ProductList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Product" }
+        total: { type: integer }
+      required: [items, total]
+    ProductInput:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        descriptionArabic: { type: string }
+        descriptionEnglish: { type: string }
+        slug: { type: string, minLength: 1 }
+        sku: { type: string, minLength: 1 }
+        categoryId: { type: ["string", "null"] }
+        brandId: { type: ["string", "null"] }
+        price: { type: integer, minimum: 0 }
+        imageUrl: { type: ["string", "null"] }
+        stock: { type: integer, minimum: 0 }
+        trending: { type: boolean }
+        featured: { type: boolean }
+        tags:
+          type: array
+          items: { type: string }
+      required: [nameArabic, nameEnglish, descriptionArabic, descriptionEnglish, slug, sku, price, stock]
+    ProductUpdate:
+      type: object
+      properties:
+        nameArabic: { type: string, minLength: 1 }
+        nameEnglish: { type: string, minLength: 1 }
+        descriptionArabic: { type: string }
+        descriptionEnglish: { type: string }
+        slug: { type: string, minLength: 1 }
+        sku: { type: string, minLength: 1 }
+        categoryId: { type: ["string", "null"] }
+        brandId: { type: ["string", "null"] }
+        price: { type: integer, minimum: 0 }
+        imageUrl: { type: ["string", "null"] }
+        stock: { type: integer, minimum: 0 }
+        trending: { type: boolean }
+        featured: { type: boolean }
+        tags:
+          type: array
+          items: { type: string }
+    OrderLineInput:
+      type: object
+      properties:
+        productId: { type: string }
+        quantity: { type: integer, minimum: 1, maximum: 25 }
+      required: [productId, quantity]
+    OrderInput:
+      type: object
+      properties:
+        requestId: { type: string, minLength: 36, maxLength: 36 }
+        expectedTotalPrice: { type: integer, minimum: 0 }
+        phone: { type: string, minLength: 7, maxLength: 24 }
+        note: { type: string, maxLength: 500 }
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: "#/components/schemas/OrderLineInput" }
+      required: [phone, items, expectedTotalPrice, requestId]
+    CustomerProfile:
+      type: object
+      properties:
+        name: { type: ["string", "null"] }
+        email: { type: string }
+        phone: { type: ["string", "null"] }
+        city: { type: ["string", "null"] }
+        complete: { type: boolean }
+      required: [name, email, phone, city, complete]
+    CustomerProfileInput:
+      type: object
+      properties:
+        name: { type: string, minLength: 2, maxLength: 120 }
+        phone: { type: string, minLength: 7, maxLength: 24 }
+        city: { type: string, minLength: 2, maxLength: 120 }
+      required: [name, phone, city]
+    UploadUrlRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 200 }
+        size: { type: integer, minimum: 1, maximum: 5242880 }
+        contentType: { type: string, enum: ["image/jpeg", "image/png", "image/webp"] }
+      required: [name, size, contentType]
+    ImageUploadCompletion:
+      type: object
+      properties:
+        objectPath: { type: string }
+      required: [objectPath]
+    UploadUrlResponse:
+      type: object
+      properties:
+        uploadURL: { type: string }
+        objectPath: { type: string }
+      required: [uploadURL, objectPath]
+    OrderCreated:
+      type: object
+      properties:
+        id: { type: string }
+        orderNumber: { type: string }
+        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        totalPrice: { type: integer }
+        createdAt: { type: string, format: date-time }
+      required: [id, orderNumber, status, totalPrice, createdAt]
+    OrderTracking:
+      type: object
+      properties:
+        orderNumber: { type: string }
+        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        totalPrice: { type: integer }
+        itemCount: { type: integer }
+        createdAt: { type: string, format: date-time }
+      required: [orderNumber, status, totalPrice, itemCount, createdAt]
+    RewardsSummary:
+      type: object
+      properties:
+        points: { type: integer }
+        completedOrders: { type: integer }
+      required: [points, completedOrders]
+    AdminIdentity:
+      type: object
+      properties:
+        userId: { type: string }
+        email: { type: string }
+        role: { type: string, enum: [owner, admin] }
+      required: [userId, email, role]
+    AdminAccessInput:
+      type: object
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+      required: [email]
+    AdminAccessGrant:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        createdAt: { type: string, format: date-time }
+      required: [email, createdAt]
+    AdminAccessList:
+      type: object
+      properties:
+        ownerEmail: { type: string, format: email }
+        grants:
+          type: array
+          items: { $ref: "#/components/schemas/AdminAccessGrant" }
+      required: [ownerEmail, grants]
+    AdminSummary:
+      type: object
+      properties:
+        productCount: { type: integer }
+        orderCount: { type: integer }
+        pendingOrderCount: { type: integer }
+        revenue: { type: integer }
+        recentOrders:
+          type: array
+          items: { $ref: "#/components/schemas/AdminOrder" }
+      required: [productCount, orderCount, pendingOrderCount, revenue, recentOrders]
+    AdminOrderItem:
+      type: object
+      properties:
+        id: { type: string }
+        productId: { type: ["string", "null"] }
+        productName: { type: string }
+        unitPrice: { type: integer }
+        quantity: { type: integer }
+      required: [id, productId, productName, unitPrice, quantity]
+    AdminOrder:
+      type: object
+      properties:
+        id: { type: string }
+        orderNumber: { type: string }
+        customerName: { type: string }
+        customerEmail: { type: ["string", "null"] }
+        phone: { type: string }
+        city: { type: string }
+        address: { type: string }
+        note: { type: ["string", "null"] }
+        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+        totalPrice: { type: integer }
+        createdAt: { type: string, format: date-time }
+        receivedAt: { type: ["string", "null"], format: date-time }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminOrderItem" }
+      required: [id, orderNumber, customerName, customerEmail, phone, city, address, note, status, totalPrice, createdAt, receivedAt, items]
+    ReceiptNotification:
+      type: object
+      properties:
+        id: { type: string }
+        orderNumber: { type: string }
+        customerName: { type: string }
+        receivedAt: { type: string, format: date-time }
+      required: [id, orderNumber, customerName, receivedAt]
+    ReceiptNotificationList:
+      type: object
+      properties:
+        unreadCount: { type: integer }
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ReceiptNotification" }
+      required: [unreadCount, items]
+    AdminOrderList:
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AdminOrder" }
+        total: { type: integer }
+      required: [items, total]
+    OrderStatusUpdate:
+      type: object
+      properties:
+        status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
+      required: [status]

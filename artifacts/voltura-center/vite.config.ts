@@ -3,15 +3,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vite';
 
-import runtimeErrorOverlay from '@replit/vite-plugin-runtime-error-modal';
-
-const rawPort = process.env.PORT;
-
-if (!rawPort) {
-  throw new Error(
-    'PORT environment variable is required but was not provided.',
-  );
-}
+const rawPort = process.env.PORT ?? '22437';
 
 const port = Number(rawPort);
 
@@ -19,33 +11,30 @@ if (Number.isNaN(port) || port <= 0) {
   throw new Error(`Invalid PORT value: "${rawPort}"`);
 }
 
-const basePath = process.env.BASE_PATH;
-
-if (!basePath) {
-  throw new Error(
-    'BASE_PATH environment variable is required but was not provided.',
-  );
-}
+const basePath = process.env.BASE_PATH ?? '/';
 
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: "voltura-canonical-domain",
+      transformIndexHtml(html) {
+        const site = process.env.VITE_SITE_URL;
+        if (!site) return html;
+        const origin = new URL(site).origin;
+        return {
+          html,
+          tags: [
+            { tag: "link", attrs: { rel: "canonical", href: `${origin}/` }, injectTo: "head" },
+            { tag: "meta", attrs: { property: "og:url", content: `${origin}/` }, injectTo: "head" },
+            { tag: "meta", attrs: { property: "og:image", content: `${origin}/images/hero.webp` }, injectTo: "head" },
+            { tag: "meta", attrs: { name: "twitter:image", content: `${origin}/images/hero.webp` }, injectTo: "head" },
+          ],
+        };
+      },
+    },
     react(),
-    tailwindcss(),
-    runtimeErrorOverlay(),
-    ...(process.env.NODE_ENV !== 'production' &&
-    process.env.REPL_ID !== undefined
-      ? [
-          await import('@replit/vite-plugin-cartographer').then((m) =>
-            m.cartographer({
-              root: path.resolve(import.meta.dirname, '..'),
-            }),
-          ),
-          await import('@replit/vite-plugin-dev-banner').then((m) =>
-            m.devBanner(),
-          ),
-        ]
-      : []),
+    tailwindcss({ optimize: false }),
   ],
   resolve: {
     alias: {
@@ -60,6 +49,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
   },
   root: path.resolve(import.meta.dirname),
+  envDir: path.resolve(import.meta.dirname, '../..'),
   build: {
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
@@ -70,7 +60,7 @@ export default defineConfig({
     host: '0.0.0.0',
     allowedHosts: true,
     fs: {
-      strict: true,
+      strict: false,
     },
   },
   preview: {
