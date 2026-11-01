@@ -1,0 +1,16 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "Uahlw1RFagySC0eUk3B2u"
+uri = "file://generated-artifacts/voltura-center-project.zip"
+type = "unspecified"
+title = "Voltura Center — Full Project ZIP"
+description = "Full pnpm workspace source and assets. Replit-named files, environment files, dependencies, caches, and generated build outputs are excluded."
+logical_id = "e1bb174a-2ed5-4171-8044-cff51fe60732"
+content_hash = "sha256:999422ed6f74ec024fc7d7159a5e83e82c68e73599c53d237a3330bc6ba45e22"
+size = 6352442
+mtime_ms = 1793566738524
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:3e1e696d-e65b-4994-9a7b-8145afcedfc3/e1bb174a-2ed5-4171-8044-cff51fe60732/2c2f121d-577a-41b7-9f93-e45e7456f0fe"
+storage_version_token = "1793566743746060"
+content_type = "application/octet-stream"
