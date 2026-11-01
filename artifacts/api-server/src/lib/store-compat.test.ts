@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
-import { saveProduct, storeProduct, storeProducts } from "./store-catalog";
+import { removeProduct, saveProduct, storeProduct, storeProducts } from "./store-catalog";
 import { placeStoreOrder, transitionStoreOrder, queryStoreOrders, orderFingerprint, trackStoreOrders } from "./store-orders";
 import { numericId } from "./store-db";
 import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse } from "@workspace/api-zod";
@@ -50,13 +50,16 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       await saveProduct(product.id,{imageUrl:image},client);
       await client.query(`INSERT INTO public.product_images(product_id,storage_path,sort_order)
         VALUES($1,'https://example.invalid/migration-gallery.jpg',2)`,[product.id]);
+      const {rows:[beforeRepeat]}=await client.query("SELECT count(*)::int AS n FROM public.product_images WHERE product_id=$1",[product.id]);
       await saveProduct(product.id,{imageUrl:image},client);
       await saveProduct(product.id,{imageUrl:null},client);
       assert.equal((await storeProduct(product.id,client)).imageUrl,null);
       const {rows:[count]}=await client.query("SELECT count(*)::int AS n FROM public.product_images WHERE product_id=$1",[product.id]);
-      assert.equal(count.n,2);
+      assert.equal(count.n,beforeRepeat.n);
       await saveProduct(product.id,{imageUrl:image},client);
       assert.equal((await storeProduct(product.id,client)).imageUrl,image);
+      const {rows:[restored]}=await client.query("SELECT count(*)::int AS n FROM public.product_images WHERE product_id=$1",[product.id]);
+      assert.equal(restored.n,beforeRepeat.n);
     });
     await t.test("admin stock edits preserve reservations",async()=>{
       await client.query("UPDATE public.product_variants SET reserved=2 WHERE product_id=$1",[product.id]);
@@ -119,6 +122,15 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.equal(bank.paymentMethod,"bank_transfer");
       assert.equal(bank.totalPrice,price);
       assert.equal((await storeProduct(product.id,client)).stock,4);
+    });
+    await t.test("removing a product hides it from the catalog and preserves existing orders",async()=>{
+      await removeProduct(product.id,client);
+      assert.equal((await storeProducts({productIds:[product.id],limit:10,offset:0},client)).total,0);
+      assert.equal(await storeProduct(product.id,client),null);
+      const history=await queryStoreOrders({q:placed.orderNumber,limit:10,offset:0},client);
+      assert.equal(history.items.length,1);
+      assert.equal(history.items[0].status,"returned");
+      await assert.rejects(removeProduct(product.id,client),{code:"not_found"});
     });
   } finally {
     await client.query("ROLLBACK");

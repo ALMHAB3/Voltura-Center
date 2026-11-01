@@ -151,11 +151,12 @@ async function priceInUsd(client: StoreClient, price: number) {
   if(Number(rows[0].price)!==price) throw new StoreError("invalid_price","Price must match the store's configured LYD rounding step.");
   return rows[0].cents;
 }
-export async function removeProduct(id: string) {
-  return transaction(async tx=>{
+export async function removeProduct(id: string,client?:StoreClient) {
+  const work=async(tx:StoreClient)=>{
     const found=await tx.query("UPDATE public.products SET is_active=false WHERE id=$1 AND is_active RETURNING id",[id]);
     if(!found.rows.length) throw new StoreError("not_found","Product not found.",404);
-  });
+  };
+  return client ? work(client) : transaction(work);
 }
 export async function mutateTags(operation: "create"|"update"|"delete", id: string|null, data: any) {
   return transaction(async tx=>{
