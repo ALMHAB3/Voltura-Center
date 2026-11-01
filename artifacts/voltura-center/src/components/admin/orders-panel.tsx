@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Loader2, Radio } from 'lucide-react';
 import { useLang, money, STATUS, PAYMENT } from '@/lib/i18n';
-import { fetchAdminOrders, updateOrderStatus, type AdminOrder, type OrderStatus } from '@/lib/orders-api';
+import { fetchAdminOrders, updateOrderStatus, updateOrderDeliveryOutcome, type AdminOrder, type OrderStatus, type DeliveryOutcome } from '@/lib/orders-api';
 import { displayPhone } from '@/lib/phone';
 import { invalidateAll, inputCls, useDebounced } from '@/lib/util';
 
@@ -17,13 +17,16 @@ function OrderCard({ o }: { o: AdminOrder }) {
     mutationFn: (status: Next) => updateOrderStatus(o.id, status),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
   });
+  const delivery = useMutation({
+    mutationFn: (outcome: DeliveryOutcome) => updateOrderDeliveryOutcome(o.id, outcome),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
+  });
   // Honor the existing database's lifecycle: only delivered orders can be refunded.
   const actions: { status: Next; label: string; tone: 'primary' | 'danger' }[] =
     o.status === 'pending' ? [{ status: 'approved', label: t('قبول الطلب', 'Approve Order'), tone: 'primary' }]
     : o.status === 'approved' ? [{ status: 'shipped', label: t('تسليم لشركة التوصيل', 'Handed to Delivery Company'), tone: 'primary' }]
-    : o.status === 'shipped' ? [
-      { status: 'completed', label: t('تم التسليم', 'Delivered'), tone: 'primary' },
-    ] : o.status === 'completed' ? [
+    : o.status === 'shipped' ? []
+    : o.status === 'completed' ? [
       { status: 'returned', label: t('مرتجع', 'Returned'), tone: 'danger' },
     ] : [];
   const run = (a: { status: Next }) => {
@@ -71,6 +74,30 @@ function OrderCard({ o }: { o: AdminOrder }) {
                   {m.isPending && m.variables === a.status && <Loader2 className="h-4 w-4 animate-spin" />}{a.label}
                 </button>
               ))}
+            </div>
+          ) : o.status === 'shipped' ? (
+            <div className="space-y-2" data-testid={`delivery-confirmation-${o.id}`}>
+              <p className="text-xs font-bold text-muted-foreground">{t('سجّل نتيجة التوصيل مع العميل.', 'Record whether the customer received the order.')}</p>
+              {o.deliveryOutcome && <p className="text-sm font-semibold" data-testid={`delivery-outcome-${o.id}`}>
+                {o.deliveryOutcome === 'received'
+                  ? t('أكد العميل استلام الطلب.', 'Customer confirmed receiving the order.')
+                  : t('لم يستلم العميل الطلب. يبقى قيد التوصيل ولا تعاد الكمية للمخزون.', 'Customer did not receive the order. It remains in delivery; stock is not restored.')}
+              </p>}
+              <div className="flex flex-wrap gap-2">
+                <button disabled={delivery.isPending} onClick={() => delivery.mutate('received')}
+                  data-testid={`button-delivery-received-${o.id}`}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50">
+                  {delivery.isPending && delivery.variables === 'received' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {t('استلم العميل الطلب', 'Customer received it')}
+                </button>
+                <button disabled={delivery.isPending} onClick={() => delivery.mutate('not_received')}
+                  data-testid={`button-delivery-not-received-${o.id}`}
+                  className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-destructive/40 px-5 text-sm font-bold text-destructive disabled:opacity-50">
+                  {delivery.isPending && delivery.variables === 'not_received' && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {t('لم يستلم العميل الطلب', 'Customer did not receive it')}
+                </button>
+              </div>
+              {delivery.isError && <p className="text-destructive" role="alert">{t('تعذر حفظ نتيجة التوصيل. حدّث الصفحة وحاول مجدداً.', 'Could not save the delivery result. Reload and try again.')}</p>}
             </div>
           ) : <p className="text-xs font-bold text-muted-foreground">{t('الحالة نهائية ولا يمكن تغييرها.', 'This is a final status and cannot be changed.')}</p>}
           {m.isError && <p className="text-destructive" role="alert">{t('تعذر تحديث الحالة. حدّث الصفحة وحاول مجدداً.', 'Could not update the status. Reload and try again.')}</p>}

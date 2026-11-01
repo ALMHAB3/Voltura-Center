@@ -2,6 +2,7 @@ import { customFetch } from '@workspace/api-client-react';
 import { TrackOrdersResponse } from '@workspace/api-zod';
 
 export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned';
+export type DeliveryOutcome = 'received' | 'not_received';
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer';
 export type RecordedPaymentMethod = PaymentMethod | 'stripe';
 
@@ -22,7 +23,7 @@ export interface TrackedOrder {
 }
 export interface AdminOrder {
   id: string; orderNumber: string; customerName: string; phone: string; region: string; paymentMethod: RecordedPaymentMethod;
-  note: string | null; status: OrderStatus; totalPrice: number; createdAt: string; updatedAt: string;
+   note: string | null; status: OrderStatus; deliveryOutcome: DeliveryOutcome | null; totalPrice: number; createdAt: string; updatedAt: string;
   items: { id: string; productId: string | null; productName: string; unitPrice: number; quantity: number }[];
 }
 
@@ -46,6 +47,8 @@ export const fetchAdminOrders = (status: string, q: string) => {
 };
 export const updateOrderStatus = (id: string, status: Exclude<OrderStatus, 'pending'>) =>
   customFetch<AdminOrder>(`/api/admin/orders/${id}`, { method: 'PATCH', headers: json, body: JSON.stringify({ status }) });
+export const updateOrderDeliveryOutcome = (id: string, outcome: DeliveryOutcome) =>
+  customFetch<AdminOrder>(`/api/admin/orders/${id}/delivery-outcome`, { method: 'PATCH', headers: json, body: JSON.stringify({ outcome }) });
 
 /** Machine-readable error code returned by the API (see routes/orders.ts), or '' for network errors. */
 export function orderErrorCode(err: unknown): string {

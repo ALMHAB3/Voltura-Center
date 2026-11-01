@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { removeProduct, saveProduct, storeProduct, storeProducts } from "./store-catalog";
-import { placeStoreOrder, transitionStoreOrder, queryStoreOrders, orderFingerprint, trackStoreOrders } from "./store-orders";
+import { placeStoreOrder, transitionStoreOrder, updateDeliveryOutcome, queryStoreOrders, orderFingerprint, trackStoreOrders } from "./store-orders";
 import { numericId } from "./store-db";
 import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse } from "@workspace/api-zod";
 
@@ -110,7 +110,16 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       await transitionStoreOrder(order.id,"approved",client);
       await transitionStoreOrder(order.id,"shipped",client);
       await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"invalid_transition"});
-      await transitionStoreOrder(order.id,"completed",client);
+      await assert.rejects(transitionStoreOrder(order.id,"completed",client),{code:"delivery_confirmation_required"});
+      const notReceived=await updateDeliveryOutcome(order.id,"not_received",client);
+      assert.equal(notReceived.status,"shipped");
+      assert.equal(notReceived.deliveryOutcome,"not_received");
+      assert.equal((await storeProduct(product.id,client)).stock,3);
+      await assert.rejects(transitionStoreOrder(order.id,"completed",client),{code:"delivery_confirmation_required"});
+      const received=await updateDeliveryOutcome(order.id,"received",client);
+      assert.equal(received.status,"completed");
+      assert.equal(received.deliveryOutcome,"received");
+      assert.equal((await updateDeliveryOutcome(order.id,"received",client)).status,"completed");
       assert.equal((await transitionStoreOrder(order.id,"returned",client))!.status,"returned");
       assert.equal((await storeProduct(product.id,client)).stock,5);
       await transitionStoreOrder(order.id,"returned",client);

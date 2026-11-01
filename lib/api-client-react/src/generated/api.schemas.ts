@@ -468,6 +468,17 @@ export const AdminOrderStatus = {
   returned: 'returned',
 } as const;
 
+/**
+ * @nullable
+ */
+export type AdminOrderDeliveryOutcome = typeof AdminOrderDeliveryOutcome[keyof typeof AdminOrderDeliveryOutcome] | null;
+
+
+export const AdminOrderDeliveryOutcome = {
+  received: 'received',
+  not_received: 'not_received',
+} as const;
+
 export interface AdminOrderItem {
   id: string;
   /** @nullable */
@@ -487,6 +498,8 @@ export interface AdminOrder {
   /** @nullable */
   note: string | null;
   status: AdminOrderStatus;
+  /** @nullable */
+  deliveryOutcome: AdminOrderDeliveryOutcome;
   totalPrice: number;
   createdAt: string;
   updatedAt: string;
@@ -530,6 +543,18 @@ export const OrderStatusUpdateStatus = {
 
 export interface OrderStatusUpdate {
   status: OrderStatusUpdateStatus;
+}
+
+export type DeliveryOutcomeUpdateOutcome = typeof DeliveryOutcomeUpdateOutcome[keyof typeof DeliveryOutcomeUpdateOutcome];
+
+
+export const DeliveryOutcomeUpdateOutcome = {
+  received: 'received',
+  not_received: 'not_received',
+} as const;
+
+export interface DeliveryOutcomeUpdate {
+  outcome: DeliveryOutcomeUpdateOutcome;
 }
 
 /**

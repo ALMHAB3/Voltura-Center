@@ -42,6 +42,7 @@ import type {
   CompleteImageUpload200,
   CustomerProfile,
   CustomerProfileInput,
+  DeliveryOutcomeUpdate,
   Error,
   ForbiddenResponse,
   GetRewardsParams,
@@ -4161,5 +4162,94 @@ export const useUpdateOrderStatus = <TError = ErrorType<BadRequestResponse | Una
         TContext
       > => {
       return useMutation(getUpdateOrderStatusMutationOptions(options), queryClient);
+    }
+
+export const getUpdateOrderDeliveryOutcomeUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/orders/${id}/delivery-outcome`
+}
+
+/**
+ * @summary Record whether the customer received a shipped order
+ */
+export const updateOrderDeliveryOutcome = async (id: string,
+    deliveryOutcomeUpdate: DeliveryOutcomeUpdate, options?: Parameters<typeof customFetch>[1]): Promise<AdminOrder> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<AdminOrder>(getUpdateOrderDeliveryOutcomeUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(deliveryOutcomeUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateOrderDeliveryOutcomeMutationKey = () => ['updateOrderDeliveryOutcome'] as const;
+
+export const getUpdateOrderDeliveryOutcomeMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>, TError,UpdateOrderDeliveryOutcomeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>, TError,UpdateOrderDeliveryOutcomeMutationVariables, TContext> => {
+
+const mutationKey = getUpdateOrderDeliveryOutcomeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>, UpdateOrderDeliveryOutcomeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateOrderDeliveryOutcome(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateOrderDeliveryOutcomeMutationResult = NonNullable<Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>>
+    export type UpdateOrderDeliveryOutcomeMutationBody = BodyType<DeliveryOutcomeUpdate>
+    export type UpdateOrderDeliveryOutcomeMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateOrderDeliveryOutcomeMutationVariables = {id: string;data: BodyType<DeliveryOutcomeUpdate>}
+
+    /**
+ * @summary Record whether the customer received a shipped order
+ */
+export const useUpdateOrderDeliveryOutcome = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>, TError,UpdateOrderDeliveryOutcomeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateOrderDeliveryOutcome>>,
+        TError,
+        UpdateOrderDeliveryOutcomeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateOrderDeliveryOutcomeMutationOptions(options), queryClient);
     }
 

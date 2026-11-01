@@ -5,6 +5,7 @@
  * Voltura Center storefront, order tracking, and protected catalog management API
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminOrderDeliveryOutcome } from './adminOrderDeliveryOutcome';
 import type { AdminOrderItem } from './adminOrderItem';
 import type { AdminOrderPaymentMethod } from './adminOrderPaymentMethod';
 import type { AdminOrderStatus } from './adminOrderStatus';
@@ -19,6 +20,8 @@ export interface AdminOrder {
   /** @nullable */
   note: string | null;
   status: AdminOrderStatus;
+  /** @nullable */
+  deliveryOutcome: AdminOrderDeliveryOutcome;
   totalPrice: number;
   createdAt: Date;
   updatedAt: Date;

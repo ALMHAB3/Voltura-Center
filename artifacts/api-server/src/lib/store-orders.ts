@@ -3,6 +3,8 @@ import { randomBytes, createHash } from "node:crypto";
 import { normalizePhone } from "./phone";
 import { transaction, setting, saveSetting, StoreError, iso, type StoreClient } from "./store-db";
 
+export type DeliveryOutcome = "received" | "not_received";
+
 export const publicStatus = (status:string) => ({
   pending:"pending",paid:"approved",processing:"approved",shipped:"shipped",
   delivered:"completed",cancelled:"returned",refunded:"returned",
@@ -13,13 +15,16 @@ function serializeOrder(row:any,items:any[]=[]) {
     id:String(row.id),orderNumber:row.order_number,customerName:row.recipient_name,
     phone:row.phone,region:row.city_name_ar??row.city_name_en??row.street??"",
     paymentMethod:publicPayment(row.payment_method),note:row.customer_note,status:publicStatus(row.status),
+    deliveryOutcome:row.delivery_outcome??null,
     totalPrice:Number(row.total_lyd),createdAt:iso(row.created_at),updatedAt:iso(row.updated_at),
     items:items.map(i=>({id:String(i.id),productId:i.product_id==null?null:String(i.product_id),
       productName:i.name_ar,unitPrice:Number(i.unit_price_lyd),quantity:i.quantity})),
   };
 }
 export async function getStoreOrder(id:string,client:StoreClient=pool) {
-  const order=await client.query("SELECT * FROM public.orders WHERE id=$1",[id]);
+  const order=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome
+    FROM public.orders o LEFT JOIN public.settings d ON d.key='voltura.web.delivery.'||o.id::text
+    WHERE o.id=$1`,[id]);
   if(!order.rows.length) return null;
   const items=await client.query("SELECT * FROM public.order_items WHERE order_id=$1 ORDER BY id",[id]);
   return serializeOrder(order.rows[0],items.rows);
@@ -33,7 +38,9 @@ export async function queryStoreOrders(filters:{status?:string;q?:string;limit:n
   if(filters.q) {const q=bind(`%${filters.q.replace(/[%_]/g,"")}%`);where.push(`(order_number ILIKE ${q} OR recipient_name ILIKE ${q} OR phone ILIKE ${q} OR city_name_ar ILIKE ${q})`);}
   const clause=where.length?`WHERE ${where.join(" AND ")}`:"";
   const total=await client.query(`SELECT count(*)::int AS total FROM public.orders ${clause}`,args);
-  const orders=await client.query(`SELECT * FROM public.orders ${clause} ORDER BY created_at DESC,id DESC LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,args);
+  const orders=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome FROM public.orders o
+    LEFT JOIN public.settings d ON d.key='voltura.web.delivery.'||o.id::text
+    ${clause} ORDER BY o.created_at DESC,o.id DESC LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,args);
   const items=orders.rows.length?(await client.query("SELECT * FROM public.order_items WHERE order_id=ANY($1::bigint[]) ORDER BY id",[orders.rows.map(o=>o.id)])).rows:[];
   return {items:orders.rows.map(o=>serializeOrder(o,items.filter(i=>String(i.order_id)===String(o.id)))),total:total.rows[0].total};
 }
@@ -137,6 +144,11 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
     if(!order) throw new StoreError("not_found","Order not found.",404);
     const target:Record<string,string>={approved:"processing",shipped:"shipped",completed:"delivered",returned:"refunded"};
     if(publicStatus(order.status)===status) return getStoreOrder(id,tx);
+    if(status==="completed"&&publicStatus(order.status)==="shipped") {
+      const delivery=await setting<{outcome?:string}|null>(`delivery.${id}`,null,tx);
+      if(delivery?.outcome!=="received")
+        throw new StoreError("delivery_confirmation_required","Record that the customer received the order before completing it.",409);
+    }
     const next=target[status];
     const valid=await tx.query("SELECT 1 FROM public.order_status_transitions WHERE from_status=$1 AND to_status=$2",[order.status,next]);
     if(!valid.rows.length) throw new StoreError("invalid_transition","This status change is not allowed by the existing database. Mark a delivered return as returned.",409);
@@ -144,6 +156,27 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
     await tx.query("UPDATE public.orders SET status=$1 WHERE id=$2",[next,id]);
     if(next==="refunded") await tx.query("SELECT public.restock_order($1,'refund',NULL)",[id]);
     return getStoreOrder(id,tx);
+  };
+  return client?work(client):transaction(work);
+}
+
+export async function updateDeliveryOutcome(id:string,outcome:DeliveryOutcome,client?:StoreClient) {
+  const work=async(tx:StoreClient)=>{
+    const refreshed=async()=>{
+      const updated=await getStoreOrder(id,tx);
+      if(!updated) throw new StoreError("not_found","Order not found.",404);
+      return updated;
+    };
+    const order=(await tx.query("SELECT * FROM public.orders WHERE id=$1 FOR UPDATE",[id])).rows[0];
+    if(!order) throw new StoreError("not_found","Order not found.",404);
+    const current=await setting<{outcome?:DeliveryOutcome}|null>(`delivery.${id}`,null,tx);
+    if(publicStatus(order.status)==="completed"&&current?.outcome==="received"&&outcome==="received")
+      return refreshed();
+    if(publicStatus(order.status)!=="shipped")
+      throw new StoreError("delivery_not_ready","Only shipped orders can receive a delivery result.",409);
+    await saveSetting(`delivery.${id}`,{outcome,updatedAt:new Date().toISOString()},tx);
+    if(outcome==="received") await transitionStoreOrder(id,"completed",tx);
+    return refreshed();
   };
   return client?work(client):transaction(work);
 }

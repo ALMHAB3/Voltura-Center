@@ -883,6 +883,38 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/orders/{id}/delivery-outcome:
+    patch:
+      operationId: updateOrderDeliveryOutcome
+      tags: [admin]
+      summary: Record whether the customer received a shipped order
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - $ref: "#/components/parameters/Id"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DeliveryOutcomeUpdate"
+      responses:
+        "200":
+          description: Recorded delivery outcome
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminOrder"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/BadRequest"
 components:
   securitySchemes:
     SupabaseBearer:
@@ -1278,13 +1310,14 @@ components:
         paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer, stripe] }
         note: { type: ["string", "null"] }
         status: { type: string, enum: [pending, approved, shipped, completed, returned] }
+        deliveryOutcome: { type: ["string", "null"], enum: [received, not_received, null] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         items:
           type: array
           items: { $ref: "#/components/schemas/AdminOrderItem" }
-      required: [id, orderNumber, customerName, phone, region, paymentMethod, note, status, totalPrice, createdAt, updatedAt, items]
+      required: [id, orderNumber, customerName, phone, region, paymentMethod, note, status, deliveryOutcome, totalPrice, createdAt, updatedAt, items]
     ReceiptNotification:
       type: object
       properties:
@@ -1314,3 +1347,8 @@ components:
       properties:
         status: { type: string, enum: [approved, shipped, completed, returned] }
       required: [status]
+    DeliveryOutcomeUpdate:
+      type: object
+      properties:
+        outcome: { type: string, enum: [received, not_received] }
+      required: [outcome]
