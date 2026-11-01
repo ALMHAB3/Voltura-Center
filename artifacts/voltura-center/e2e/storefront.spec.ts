@@ -59,3 +59,19 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
   await expect(page.getByTestId("form-admin-login")).toBeVisible();
   expect(failures).toEqual([]);
 });
+
+test("product quantity can decrease back to zero",async({page,request})=>{
+  const response=await request.get("/api/products?limit=10&inStock=true");
+  expect(response.status()).toBe(200);
+  const product=(await response.json()).items[0];
+  test.skip(!product,"No in-stock product is available for the quantity control test.");
+
+  await page.goto(`/product/${product.id}`);
+  await expect(page.getByTestId("text-qty")).toHaveText("0");
+  await page.getByTestId("button-qty-plus").click();
+  await expect(page.getByTestId("text-qty")).toHaveText("1");
+  await page.getByTestId("button-qty-minus").click();
+  await expect(page.getByTestId("text-qty")).toHaveText("0");
+  await expect(page.getByTestId("button-add-to-cart")).toBeDisabled();
+  await expect(page.getByTestId("button-buy-now")).toBeDisabled();
+});

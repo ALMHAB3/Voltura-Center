@@ -15,7 +15,7 @@ export default function ProductPage() {
   const { add } = useCart();
   const { data: p, isLoading, isError, refetch } = useGetProduct(id);
   const tags = useListTags();
-  const [qty, setQty] = useState(1);
+  const [qty, setQty] = useState(0);
   const [msg, setMsg] = useState('');
 
   const name = p ? (lang === 'ar' ? p.nameArabic : p.nameEnglish) : t('منتج', 'Product');
@@ -47,6 +47,7 @@ export default function ProductPage() {
   const max = Math.min(p.stock, 25);
   const tagMap = new Map(tags.data?.map((x) => [x.slug, lang === 'ar' ? x.nameArabic : x.nameEnglish]));
   const doAdd = (go: boolean) => {
+    if (qty < 1) return;
     const r = add(p, qty);
     if (r === 'limit') return setMsg(t('وصلت للحد المتاح في السلة', 'Cart already at available stock'));
     setMsg(t('أضيف إلى السلة', 'Added to cart'));
@@ -78,16 +79,16 @@ export default function ProductPage() {
           {!out && (
             <div className="flex items-center gap-3">
               <div className="flex h-11 items-center rounded-full border border-input bg-card">
-                <button onClick={() => setQty((q) => Math.max(1, q - 1))} className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="-" data-testid="button-qty-minus"><Minus size={16} /></button>
+                <button onClick={() => setQty((q) => Math.max(0, q - 1))} className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="-" data-testid="button-qty-minus"><Minus size={16} /></button>
                 <span className="w-8 text-center font-mono font-bold" data-testid="text-qty">{qty}</span>
                 <button onClick={() => setQty((q) => Math.min(max, q + 1))} className="flex h-11 w-11 cursor-pointer items-center justify-center" aria-label="+" data-testid="button-qty-plus"><Plus size={16} /></button>
               </div>
-              <button onClick={() => doAdd(false)} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart">
+              <button onClick={() => doAdd(false)} disabled={qty === 0} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart">
                 {msg === t('أضيف إلى السلة', 'Added to cart') ? <Check size={18} /> : <ShoppingCart size={18} />} {t('أضف للسلة', 'Add to cart')}
               </button>
             </div>
           )}
-          {!out && <button onClick={() => doAdd(true)} className={btnDark} data-testid="button-buy-now">{t('اشترِ الآن', 'Buy now')}</button>}
+          {!out && <button onClick={() => doAdd(true)} disabled={qty === 0} className={btnDark} data-testid="button-buy-now">{t('اشترِ الآن', 'Buy now')}</button>}
           {msg && <p className="text-sm text-muted-foreground" data-testid="text-cart-msg">{msg}</p>}
         </div>
       </div>
