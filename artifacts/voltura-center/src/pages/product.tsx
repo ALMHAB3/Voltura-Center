@@ -12,7 +12,7 @@ export default function ProductPage() {
   const { id = '' } = useParams<{ id: string }>();
   const { t, lang } = useLang();
   const [, setLocation] = useLocation();
-  const { add, lines, setQty } = useCart();
+  const { add, lines, setQty, remove } = useCart();
   const { data: p, isLoading, isError, refetch } = useGetProduct(id);
   const tags = useListTags();
   const [msg, setMsg] = useState('');
@@ -48,7 +48,7 @@ export default function ProductPage() {
   const tagMap = new Map(tags.data?.map((x) => [x.slug, lang === 'ar' ? x.nameArabic : x.nameEnglish]));
   const changeQty = (next: number) => {
     if (next <= 0) {
-      setQty(p.id, 0);
+      remove(p.id);
       setMsg('');
       return;
     }
