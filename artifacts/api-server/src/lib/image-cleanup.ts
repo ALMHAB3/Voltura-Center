@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, lt, lte, or, sql } from "drizzle-orm";
-import { db, imageCleanupRunsTable, imageUploadsTable, productsTable, type ImageUploadRecord } from "@workspace/db";
+import { db, imageCleanupRunsTable, imageUploadsTable, type ImageUploadRecord } from "@workspace/db";
 import { IMAGE_UPLOAD_URL_TTL_SECONDS, ObjectStorageService } from "./objectStorage";
 import type { ImageTransaction } from "./product-image";
 
@@ -28,12 +28,10 @@ export function managed(upload: ImageUploadRecord): boolean {
 
 export async function referenced(tx: ImageTransaction, upload: ImageUploadRecord, temporaryOnly = false) {
   const image = upload.objectPath.replace("/uploads/", "/images/");
-  const [product] = await tx.select({ id: productsTable.id }).from(productsTable).where(or(
-    // Protect canonical paths and absolute serving URLs (including query strings).
-    ...(temporaryOnly ? [] : [sql`strpos(replace(lower(${productsTable.imageUrl}), '%2f', '/'), ${image.toLowerCase()}) > 0`]),
-    sql`strpos(replace(lower(${productsTable.imageUrl}), '%2f', '/'), ${upload.objectPath.toLowerCase()}) > 0`,
-  )).limit(1);
-  return !!product;
+  const result = await tx.execute(sql`SELECT id FROM public.product_images WHERE
+    (${temporaryOnly} = false AND strpos(replace(lower(storage_path),'%2f','/'),${image.toLowerCase()})>0)
+    OR strpos(replace(lower(storage_path),'%2f','/'),${upload.objectPath.toLowerCase()})>0 LIMIT 1`);
+  return result.rows.length > 0;
 }
 
 export async function runImageCleanup(options: {

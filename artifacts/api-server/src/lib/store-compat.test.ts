@@ -1,0 +1,103 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { pool } from "@workspace/db";
+import { saveProduct, storeProduct, storeProducts } from "./store-catalog";
+import { placeStoreOrder, transitionStoreOrder, queryStoreOrders, orderFingerprint } from "./store-orders";
+import { numericId } from "./store-db";
+
+test("numeric identifiers and canonical checkout fingerprints",()=>{
+  assert.ok(numericId.test("123"));
+  assert.ok(!numericId.test("1 OR 1=1"));
+  assert.ok(!numericId.test("0"));
+  const order={phone:"0912345678",customerName:"Test",region:"Tripoli",paymentMethod:"cash_on_delivery",expectedTotalPrice:20,
+    items:[{productId:"2",quantity:1},{productId:"1",quantity:1}]};
+  assert.equal(orderFingerprint(order),orderFingerprint({...order,items:[...order.items].reverse()}));
+});
+
+test("existing database adapter: catalog, stock, guest checkout, replay, lifecycle; always rolled back",async(t)=>{
+  const client=await pool.connect();
+  const token=randomUUID().replace(/-/g,"");
+  await client.query("BEGIN");
+  try {
+    // Test-only exchange rate; the entire transaction is rolled back.
+    await client.query(`UPDATE public.settings SET value='7.25'::jsonb WHERE key='usd_lyd_rate'`);
+    const category=(await client.query(`INSERT INTO public.categories(slug,name_ar,name_en)
+      VALUES($1,'اختبار','Migration test') RETURNING id::text`,[`migration-test-${token}`])).rows[0];
+    const {rows:[pricing]}=await client.query(`SELECT public.usd_cents_to_lyd(1000,public.fx_rate(),public.price_step()) AS price`);
+    const price=Number(pricing.price);
+    const product=await saveProduct(null,{nameArabic:"منتج تجريبي",nameEnglish:"Migration transaction test",slug:`migration-${token}`,
+      sku:`MIG-${token}`,categoryId:category.id,brandId:null,descriptionArabic:"",descriptionEnglish:"",price,stock:5,trending:true,featured:true,tags:[]},client);
+    await t.test("catalog selection uses real numeric IDs, prices and availability",async()=>{
+      assert.ok(numericId.test(product.id));
+      assert.equal(product.price,price);
+      assert.equal(product.stock,5);
+      assert.equal((await storeProduct(product.id,client)).sku,`MIG-${token}`);
+      const matches=await storeProducts({productIds:[product.id],limit:10,offset:0,inStock:true,trending:true},client);
+      assert.equal(matches.items.length,1);
+    });
+    await t.test("admin image edits preserve gallery records and avoid duplicates",async()=>{
+      const image="https://example.invalid/migration-primary.jpg";
+      await saveProduct(product.id,{imageUrl:image},client);
+      await client.query(`INSERT INTO public.product_images(product_id,storage_path,sort_order)
+        VALUES($1,'https://example.invalid/migration-gallery.jpg',2)`,[product.id]);
+      await saveProduct(product.id,{imageUrl:image},client);
+      await saveProduct(product.id,{imageUrl:null},client);
+      assert.equal((await storeProduct(product.id,client)).imageUrl,null);
+      const {rows:[count]}=await client.query("SELECT count(*)::int AS n FROM public.product_images WHERE product_id=$1",[product.id]);
+      assert.equal(count.n,2);
+      await saveProduct(product.id,{imageUrl:image},client);
+      assert.equal((await storeProduct(product.id,client)).imageUrl,image);
+    });
+    await t.test("admin stock edits preserve reservations",async()=>{
+      await client.query("UPDATE public.product_variants SET reserved=2 WHERE product_id=$1",[product.id]);
+      assert.equal((await storeProduct(product.id,client)).stock,3);
+      await saveProduct(product.id,{stock:2},client);
+      const {rows:[variant]}=await client.query("SELECT stock,reserved FROM public.product_variants WHERE product_id=$1",[product.id]);
+      assert.deepEqual(variant,{stock:4,reserved:2});
+      await client.query("UPDATE public.product_variants SET stock=5,reserved=0 WHERE product_id=$1",[product.id]);
+    });
+    const request={requestId:randomUUID(),customerName:"Migration Test",region:"Tripoli",phone:"0912345678",
+      paymentMethod:"cash_on_delivery",expectedTotalPrice:price*2,items:[{productId:product.id,quantity:2}]};
+    let placed:any;
+    await t.test("invalid prices and stock do not create orders",async()=>{
+      await assert.rejects(placeStoreOrder({...request,requestId:randomUUID(),expectedTotalPrice:0},client),{code:"price_changed"});
+      await assert.rejects(placeStoreOrder({...request,requestId:randomUUID(),items:[{productId:product.id,quantity:6}]},client),{code:"insufficient_stock"});
+    });
+    await t.test("guest checkout snapshots prices and decrements available stock",async()=>{
+      placed=await placeStoreOrder(request,client);
+      assert.equal(placed.paymentMethod,"cash_on_delivery");
+      assert.equal(placed.totalPrice,price*2);
+      assert.equal((await storeProduct(product.id,client)).stock,3);
+    });
+    await t.test("idempotent retries do not charge stock twice or accept changed requests",async()=>{
+      assert.deepEqual(await placeStoreOrder(request,client),placed);
+      assert.equal((await storeProduct(product.id,client)).stock,3);
+      await assert.rejects(placeStoreOrder({...request,customerName:"Different"},client),{code:"request_reused"});
+    });
+    await t.test("database status rules and one-time refund restocking remain intact",async()=>{
+      const order=(await queryStoreOrders({q:placed.orderNumber,limit:10,offset:0},client)).items[0];
+      assert.ok(order);
+      assert.equal(order.items[0].unitPrice,price);
+      await transitionStoreOrder(order.id,"approved",client);
+      await transitionStoreOrder(order.id,"shipped",client);
+      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"invalid_transition"});
+      await transitionStoreOrder(order.id,"completed",client);
+      assert.equal((await transitionStoreOrder(order.id,"returned",client))!.status,"returned");
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+      await transitionStoreOrder(order.id,"returned",client);
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+    });
+    await t.test("bank-transfer checkout remains available",async()=>{
+      const bank=await placeStoreOrder({...request,requestId:randomUUID(),paymentMethod:"bank_transfer",
+        expectedTotalPrice:price,items:[{productId:product.id,quantity:1}]},client);
+      assert.equal(bank.paymentMethod,"bank_transfer");
+      assert.equal(bank.totalPrice,price);
+      assert.equal((await storeProduct(product.id,client)).stock,4);
+    });
+  } finally {
+    await client.query("ROLLBACK");
+    client.release();
+    await pool.end();
+  }
+});

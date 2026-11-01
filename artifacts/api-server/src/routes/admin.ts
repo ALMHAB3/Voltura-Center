@@ -1,6 +1,5 @@
 import { Router, type IRouter } from "express";
-import { db, ordersTable, productsTable } from "@workspace/db";
-import { sql } from "drizzle-orm";
+import { pool } from "@workspace/db";
 import { GetAdminMeResponse, GetAdminSummaryResponse } from "@workspace/api-zod";
 import { requireAdmin, type AdminRequest } from "../middlewares/admin";
 
@@ -11,14 +10,12 @@ router.get("/admin/me", requireAdmin, (req: AdminRequest, res) => {
 });
 router.get("/admin/summary", requireAdmin, async (_req, res): Promise<void> => {
   const [productCounts, orderCounts] = await Promise.all([
-    db.select({ productCount: sql<number>`count(*)::int` }).from(productsTable),
-    db.select({
-      orderCount: sql<number>`count(*)::int`,
-      pendingOrderCount: sql<number>`count(*) filter (where status='pending')::int`,
-      revenue: sql<number>`coalesce(sum(total_price) filter (where status='completed'),0)::int`,
-    }).from(ordersTable),
+    pool.query('SELECT count(*)::int AS "productCount" FROM public.products WHERE is_active'),
+    pool.query(`SELECT count(*)::int AS "orderCount",
+      count(*) filter(where status='pending')::int AS "pendingOrderCount",
+      coalesce(sum(total_lyd) filter(where status='delivered'),0)::numeric AS revenue FROM public.orders`),
   ]);
   res.set("Cache-Control", "no-store");
-  res.json(GetAdminSummaryResponse.parse({ ...productCounts[0], ...orderCounts[0], recentOrders: [] }));
+  res.json(GetAdminSummaryResponse.parse({ ...productCounts.rows[0], ...orderCounts.rows[0], revenue:Number(orderCounts.rows[0].revenue), recentOrders: [] }));
 });
 export default router;

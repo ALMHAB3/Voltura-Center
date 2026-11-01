@@ -4,6 +4,7 @@ import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 import path from "node:path";
+import { StoreError } from "./lib/store-db";
 
 const app: Express = express();
 app.set("trust proxy", 1);
@@ -41,11 +42,17 @@ if (process.env.STATIC_DIR) {
   app.get("/{*splat}", (_req, res) => { res.sendFile(path.join(staticDir, "index.html")); });
 }
 app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (err instanceof StoreError) {
+    res.status(err.status).json({ code: err.code, error: err.message });
+    return;
+  }
   req.log.error({ err }, "Request failed");
   const code = typeof err === "object" && err !== null && "code" in err ? String(err.code) : "";
   if (code === "23505") {
     res.status(400).json({ error: "This slug or SKU already exists." });
-  } else if (code === "23503" || code === "22P02") {
+  } else if (code === "VC003") {
+    res.status(503).json({ error: "Configure the store's USD-to-LYD exchange rate before saving product prices." });
+  } else if (code === "23503" || code === "22P02" || code === "23502" || code === "23514") {
     res.status(400).json({ error: "A selected category, brand, or identifier is invalid." });
   } else {
     res.status(500).json({ error: "An unexpected error occurred. Please try again." });

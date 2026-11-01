@@ -20,6 +20,14 @@ author = "agent"
 task = "workflow.run"
 args = "storefront-tests"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "store-database-tests"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "storefront-browser-tests"
+
 [[workflows.workflow]]
 name = "storefront-tests"
 author = "agent"
@@ -31,6 +39,28 @@ args = "pnpm --filter @workspace/voltura-center test"
 [workflows.workflow.metadata]
 isValidation = true
 
+[[workflows.workflow]]
+name = "store-database-tests"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/api-server test:store"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "storefront-browser-tests"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "pnpm --filter @workspace/voltura-center test:e2e"
+
+[workflows.workflow.metadata]
+isValidation = true
+
 [agent]
 stack = "PNPM_WORKSPACE"
 expertMode = true
@@ -38,3 +68,8 @@ expertMode = true
 [postMerge]
 path = "scripts/post-merge.sh"
 timeoutMs = 20000
+
+[userenv]
+
+[userenv.shared]
+ADMIN_EMAILS = "almotasimhabz@gmail.com"

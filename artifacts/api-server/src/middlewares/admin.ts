@@ -1,6 +1,5 @@
 import type { Request, Response, NextFunction } from "express";
-import { db, adminAccessTable } from "@workspace/db";
-import { inArray } from "drizzle-orm";
+import { adminGrants } from "../lib/store-access";
 import { configuredOwner, verifiedEmail, type AccessRole } from "../lib/admin-authorization";
 import { getSupabaseRequestUser, type SupabaseRequest } from "./supabase-auth";
 
@@ -27,10 +26,7 @@ export async function requireAdmin(req: AdminRequest, res: Response, next: NextF
     return;
   }
   // Fresh lookup on every privileged request: revocation is not session-cached.
-  const [grant] = emails.length
-    ? await db.select({ email: adminAccessTable.email }).from(adminAccessTable)
-      .where(inArray(adminAccessTable.email, emails)).limit(1)
-    : [];
+  const grant = emails.length ? (await adminGrants()).find(g => emails.includes(g.email)) : undefined;
   if (!grant) {
     res.status(403).json({ error: "Access denied." });
     return;

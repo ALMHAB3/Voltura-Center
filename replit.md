@@ -16,7 +16,8 @@ An Arabic/English electronics storefront with a catalog, cart, checkout, order t
 - React, Vite, Tailwind, wouter, React Query: `artifacts/voltura-center`
 - Express API: `artifacts/api-server`
 - API contract: `lib/api-spec/openapi.yaml`
-- Database schema: `lib/db/src/schema`
+- External database adapter: `artifacts/api-server/src/lib/store-*.ts`
+- Drizzle image upload/cleanup declarations: `lib/db/src/schema`
 - Supabase supplies authentication and image storage. PostgreSQL supplies application records.
 - Original imported source is retained in `.migration-backup`, excluded from publishing.
 
@@ -25,6 +26,12 @@ An Arabic/English electronics storefront with a catalog, cart, checkout, order t
 Required secrets: `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`.
 
 Both Supabase URL settings must be full HTTPS project URLs. The database connection must point to the existing application database. Preserve the external database and Supabase providers; do not migrate, recreate, seed, or change existing records just to make the preview work.
+
+The existing database uses numeric product/variant IDs and USD-based variant pricing with database-controlled LYD conversion. The adapter exposes IDs as strings to preserve the frontend contract. Storefront tags, product flags, access grants, and checkout fingerprints use namespaced `voltura.web.*` entries in the existing settings table. No new tables or columns are needed.
+
+Do not run `drizzle-kit push`, `push-force`, or the imported schema-reset instructions against this database: declarations retained from the import are not a complete model of the existing external schema.
+
+Guest checkout creates an internal, non-login customer record to satisfy the database's required order ownership. It does not require customers to register. Order snapshots, stock movements, reservations, and status guards remain intact. The existing database permits refunds only after delivery, so the admin return action appears on delivered orders.
 
 Existing admin ownership configuration uses `ADMIN_EMAILS`, which must contain exactly one owner email; delegated administration is governed by the existing access checks. Never bypass these checks for testing.
 
@@ -36,4 +43,6 @@ The web artifact owns `/`; the backend owns `/api`. Use the shared proxy for bac
 
 ## Migration verification
 
-The restored frontend tests and frontend/backend type checks pass. API health responds successfully. Live catalog and browser verification must also pass before declaring the port complete; test failures caused by unavailable external services must not be hidden with mock data or authentication bypasses.
+- `pnpm --filter @workspace/api-server test:store` exercises the existing external database in a transaction that always rolls back, including temporary test pricing.
+- `pnpm --filter @workspace/voltura-center test:e2e` checks public pages in desktop and mobile Chromium. Screenshots go under ignored `generated-artifacts/`.
+- Do not hide unavailable services with mock data or authentication bypasses. Signed-in admin UI requires a real owner session.

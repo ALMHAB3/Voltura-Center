@@ -1,0 +1,48 @@
+import { test, expect } from "@playwright/test";
+
+test("public navigation, language, empty catalog/cart, tracking, and protected admin",async({page,request},info)=>{
+  const failures:string[]=[];
+  page.on("pageerror",error=>failures.push(error.message));
+  const health=await request.get("/api/healthz");
+  expect(health.status()).toBe(200);
+  const products=await request.get("/api/products?limit=1");
+  expect(products.status()).toBe(200);
+  expect((await products.json()).items).toBeInstanceOf(Array);
+  for(const route of ["/api/categories","/api/brands","/api/tags"]) {
+    const response=await request.get(route);
+    expect(response.status()).toBe(200);
+    expect(await response.json()).toBeInstanceOf(Array);
+  }
+  expect((await request.get("/api/admin/summary")).status()).toBe(401);
+  expect((await request.post("/api/orders",{data:{}})).status()).toBe(400);
+  expect((await request.get("/api/products/not-a-valid-id")).status()).toBe(400);
+
+  await page.goto("/");
+  await expect(page.getByTestId("link-logo").first()).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("dir","rtl");
+  await page.screenshot({path:`../../generated-artifacts/playwright/${info.project.name}-home.jpg`});
+  await page.getByTestId("button-menu").click();
+  await expect(page.getByTestId("button-lang-en")).toBeVisible();
+  await page.getByTestId("button-lang-en").click();
+  await expect(page.locator("html")).toHaveAttribute("dir","ltr");
+  await page.getByTestId("button-menu-close").click();
+
+  await page.goto("/store");
+  await expect(page.getByTestId("input-search")).toBeVisible();
+  await page.getByTestId("input-search").fill("migration-no-match");
+  await expect(page.locator("body")).not.toContainText("Something went wrong");
+  await page.screenshot({path:`../../generated-artifacts/playwright/${info.project.name}-store.jpg`});
+  await page.goto("/cart");
+  await expect(page.locator("body")).toContainText(/empty/i);
+  await page.goto("/checkout");
+  await expect(page.locator("body")).toContainText(/empty/i);
+  await page.goto("/track");
+  await expect(page.locator("input").first()).toBeVisible();
+  await page.locator("input").first().fill("VC-MIGRATION-NOT-FOUND");
+  await page.locator("form button[type=submit], form button:not([type])").first().click();
+  await expect(page.getByTestId("state-no-order")).toBeVisible();
+  await page.goto("/admin");
+  await expect(page).toHaveURL(/\/admin\/login/);
+  await expect(page.getByTestId("form-admin-login")).toBeVisible();
+  expect(failures).toEqual([]);
+});

@@ -17,12 +17,13 @@ function OrderCard({ o }: { o: AdminOrder }) {
     mutationFn: (status: Next) => updateOrderStatus(o.id, status),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
   });
-  // Sequential workflow: Approve -> Handed to delivery -> Delivered | Returned.
+  // Honor the existing database's lifecycle: only delivered orders can be refunded.
   const actions: { status: Next; label: string; tone: 'primary' | 'danger' }[] =
     o.status === 'pending' ? [{ status: 'approved', label: t('قبول الطلب', 'Approve Order'), tone: 'primary' }]
     : o.status === 'approved' ? [{ status: 'shipped', label: t('تسليم لشركة التوصيل', 'Handed to Delivery Company'), tone: 'primary' }]
     : o.status === 'shipped' ? [
       { status: 'completed', label: t('تم التسليم', 'Delivered'), tone: 'primary' },
+    ] : o.status === 'completed' ? [
       { status: 'returned', label: t('مرتجع', 'Returned'), tone: 'danger' },
     ] : [];
   const run = (a: { status: Next }) => {

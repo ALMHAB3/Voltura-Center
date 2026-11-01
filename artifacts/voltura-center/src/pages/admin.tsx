@@ -252,12 +252,14 @@ export function AdminProductsPage() {
   };
   const save = () => {
     if (!f.nameArabic.trim() || !f.nameEnglish.trim() || !f.slug.trim() || !f.sku.trim()) return setErr(t('الاسمان والرابط ورمز SKU حقول مطلوبة', 'Both names, slug and SKU are required'));
+    if (!f.categoryId) return setErr(t('اختر فئة للمنتج', 'Choose a product category'));
+    if (!Number.isFinite(Number(f.price)) || Number(f.price) <= 0) return setErr(t('أدخل سعراً أكبر من صفر', 'Enter a positive price'));
     if (uploading) return setErr(t('انتظر اكتمال رفع الصورة', 'Wait for the image upload to finish'));
     const url = f.imageUrl.trim();
     const data = {
       nameArabic: f.nameArabic.trim(), nameEnglish: f.nameEnglish.trim(), descriptionArabic: f.descriptionArabic, descriptionEnglish: f.descriptionEnglish,
       slug: f.slug.trim(), sku: f.sku.trim(), categoryId: f.categoryId || null, brandId: f.brandId || null,
-      price: Math.max(0, Math.round(Number(f.price) || 0)), stock: Math.max(0, Math.round(Number(f.stock) || 0)),
+      price: Number(f.price), stock: Math.max(0, Math.round(Number(f.stock) || 0)),
       imageUrl: url || null, trending: f.trending, featured: f.featured, tags: f.tags,
     };
     if (editing === 'new') create.mutate({ data }, cbs);
@@ -297,7 +299,7 @@ export function AdminProductsPage() {
             <div className="grid grid-cols-2 gap-3">
               <Field label="Slug"><input className={inputCls} dir="ltr" value={f.slug} onChange={s('slug')} data-testid="input-slug" /></Field>
               <Field label="SKU"><input className={inputCls} dir="ltr" value={f.sku} onChange={s('sku')} data-testid="input-sku" /></Field>
-              <Field label={t('السعر (د.ل)', 'Price (LYD)')}><input type="number" min={0} className={inputCls} value={f.price} onChange={s('price')} data-testid="input-price" /></Field>
+              <Field label={t('السعر (د.ل)', 'Price (LYD)')}><input type="number" min={0.001} step="any" className={inputCls} value={f.price} onChange={s('price')} data-testid="input-price" /></Field>
               <Field label={t('المخزون', 'Stock')}><input type="number" min={0} className={inputCls} value={f.stock} onChange={s('stock')} data-testid="input-stock" /></Field>
               <Field label={t('الفئة', 'Category')}>
                 <select className={inputCls} value={f.categoryId} onChange={s('categoryId')} data-testid="select-category">

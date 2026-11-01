@@ -215,8 +215,8 @@ paths:
         - { name: tags, in: query, style: form, explode: true, schema: { type: array, items: { type: string } } }
         - { name: inStock, in: query, schema: { type: boolean } }
         - { name: trending, in: query, schema: { type: boolean } }
-        - { name: minPrice, in: query, schema: { type: integer, minimum: 0 } }
-        - { name: maxPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: minPrice, in: query, schema: { type: number, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: number, minimum: 0 } }
         - { name: sort, in: query, schema: { type: string, enum: [featured, price-asc, price-desc, newest] } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 24 } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -1077,7 +1077,7 @@ components:
         categoryNameArabic: { type: ["string", "null"] }
         categoryNameEnglish: { type: ["string", "null"] }
         brandName: { type: ["string", "null"] }
-        price: { type: integer, minimum: 0 }
+        price: { type: number, minimum: 0 }
         imageUrl: { type: ["string", "null"] }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }
@@ -1106,7 +1106,7 @@ components:
         sku: { type: string, minLength: 1 }
         categoryId: { type: ["string", "null"] }
         brandId: { type: ["string", "null"] }
-        price: { type: integer, minimum: 0 }
+        price: { type: number, exclusiveMinimum: 0 }
         imageUrl: { type: ["string", "null"] }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }
@@ -1126,7 +1126,7 @@ components:
         sku: { type: string, minLength: 1 }
         categoryId: { type: ["string", "null"] }
         brandId: { type: ["string", "null"] }
-        price: { type: integer, minimum: 0 }
+        price: { type: number, exclusiveMinimum: 0 }
         imageUrl: { type: ["string", "null"] }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }
@@ -1144,7 +1144,7 @@ components:
       type: object
       properties:
         requestId: { type: string, minLength: 36, maxLength: 36 }
-        expectedTotalPrice: { type: integer, minimum: 0 }
+        expectedTotalPrice: { type: number, minimum: 0 }
         phone: { type: string, minLength: 7, maxLength: 24 }
         note: { type: string, maxLength: 500 }
         items:
@@ -1193,7 +1193,7 @@ components:
         id: { type: string }
         orderNumber: { type: string }
         status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
-        totalPrice: { type: integer }
+        totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
       required: [id, orderNumber, status, totalPrice, createdAt]
     OrderTracking:
@@ -1201,7 +1201,7 @@ components:
       properties:
         orderNumber: { type: string }
         status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
-        totalPrice: { type: integer }
+        totalPrice: { type: number }
         itemCount: { type: integer }
         createdAt: { type: string, format: date-time }
       required: [orderNumber, status, totalPrice, itemCount, createdAt]
@@ -1243,7 +1243,7 @@ components:
         productCount: { type: integer }
         orderCount: { type: integer }
         pendingOrderCount: { type: integer }
-        revenue: { type: integer }
+        revenue: { type: number }
         recentOrders:
           type: array
           items: { $ref: "#/components/schemas/AdminOrder" }
@@ -1254,7 +1254,7 @@ components:
         id: { type: string }
         productId: { type: ["string", "null"] }
         productName: { type: string }
-        unitPrice: { type: integer }
+        unitPrice: { type: number }
         quantity: { type: integer }
       required: [id, productId, productName, unitPrice, quantity]
     AdminOrder:
@@ -1269,7 +1269,7 @@ components:
         address: { type: string }
         note: { type: ["string", "null"] }
         status: { type: string, enum: [pending, confirmed, processing, shipped, completed, cancelled] }
-        totalPrice: { type: integer }
+        totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
         receivedAt: { type: ["string", "null"], format: date-time }
         items:

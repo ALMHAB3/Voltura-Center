@@ -222,7 +222,7 @@ export interface ProductInput {
   categoryId?: string | null;
   /** @nullable */
   brandId?: string | null;
-  /** @minimum 0 */
+  /** @exclusiveMinimum 0 */
   price: number;
   /** @nullable */
   imageUrl?: string | null;
@@ -248,7 +248,7 @@ export interface ProductUpdate {
   categoryId?: string | null;
   /** @nullable */
   brandId?: string | null;
-  /** @minimum 0 */
+  /** @exclusiveMinimum 0 */
   price?: number;
   /** @nullable */
   imageUrl?: string | null;

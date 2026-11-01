@@ -21,7 +21,7 @@ export interface ProductUpdate {
   categoryId?: string | null;
   /** @nullable */
   brandId?: string | null;
-  /** @minimum 0 */
+  /** @exclusiveMinimum 0 */
   price?: number;
   /** @nullable */
   imageUrl?: string | null;

@@ -1,81 +1,67 @@
 import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
-import { z, type ZodType } from "zod";
-import {
-  ListCategoriesResponse, ListBrandsResponse, ListTagsResponse,
-  ListAdminCategoriesResponse, CreateCategoryBody, CreateCategoryResponse, UpdateCategoryBody, UpdateCategoryResponse, UpdateCategoryParams, DeleteCategoryParams,
-  ListAdminBrandsResponse, CreateBrandBody, CreateBrandResponse, UpdateBrandBody, UpdateBrandResponse, UpdateBrandParams, DeleteBrandParams,
-  ListAdminTagsResponse, CreateTagBody, CreateTagResponse, UpdateTagBody, UpdateTagResponse, UpdateTagParams, DeleteTagParams,
-} from "@workspace/api-zod";
+import { z } from "zod";
+import { CreateCategoryBody, UpdateCategoryBody, CreateBrandBody, UpdateBrandBody, CreateTagBody, UpdateTagBody } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/admin";
+import { numericId, StoreError, transaction } from "../lib/store-db";
+import { listTags, mutateTags } from "../lib/store-catalog";
 
-const router: IRouter = Router();
-const uuid = z.string().uuid();
-type Definition = {
-  table: "categories" | "brands" | "tags";
-  fields: Record<string, string>; order: string;
-  publicList: ZodType; adminList: ZodType; create: ZodType; created: ZodType; update: ZodType; updated: ZodType; updateParams: ZodType; deleteParams: ZodType;
-};
-const definitions: Definition[] = [
-  { table: "categories", fields: { nameArabic: "name_arabic", nameEnglish: "name_english", slug: "slug", sortOrder: "sort_order" }, order: "sort_order, name_english", publicList: ListCategoriesResponse, adminList: ListAdminCategoriesResponse, create: CreateCategoryBody, created: CreateCategoryResponse, update: UpdateCategoryBody, updated: UpdateCategoryResponse, updateParams: UpdateCategoryParams, deleteParams: DeleteCategoryParams },
-  { table: "brands", fields: { name: "name", slug: "slug" }, order: "name", publicList: ListBrandsResponse, adminList: ListAdminBrandsResponse, create: CreateBrandBody, created: CreateBrandResponse, update: UpdateBrandBody, updated: UpdateBrandResponse, updateParams: UpdateBrandParams, deleteParams: DeleteBrandParams },
-  { table: "tags", fields: { nameArabic: "name_arabic", nameEnglish: "name_english", slug: "slug", tagGroup: "tag_group" }, order: "tag_group, name_english", publicList: ListTagsResponse, adminList: ListAdminTagsResponse, create: CreateTagBody, created: CreateTagResponse, update: UpdateTagBody, updated: UpdateTagResponse, updateParams: UpdateTagParams, deleteParams: DeleteTagParams },
+const router: IRouter=Router();
+const definitions=[
+  {table:"categories",fields:{nameArabic:"name_ar",nameEnglish:"name_en",slug:"slug",sortOrder:"sort_order"},order:"sort_order,name_en",create:CreateCategoryBody,update:UpdateCategoryBody},
+  {table:"brands",fields:{name:"name",slug:"slug"},order:"name",create:CreateBrandBody,update:UpdateBrandBody},
 ];
-for (const definition of definitions) {
-  // SQL identifiers come only from the fixed definitions above; values are bound.
-  const columns = `id, ${Object.entries(definition.fields).map(([property, column]) => `${column} AS "${property}"`).join(", ")}`;
-  router.get(`/${definition.table}`, async (_req, res): Promise<void> => {
-    const result = await pool.query(`SELECT ${columns} FROM ${definition.table} ORDER BY ${definition.order}`);
-    res.json(definition.publicList.parse(result.rows));
+for(const d of definitions) {
+  const fields=d.fields as unknown as Record<string,string>;
+  const columns=`id::text AS id,${Object.entries(fields).map(([name,column])=>`${column} AS "${name}"`).join(",")}`;
+  const list=async (_req:any,res:any)=>res.json((await pool.query(`SELECT ${columns} FROM public.${d.table} WHERE is_active ORDER BY ${d.order}`)).rows);
+  router.get(`/${d.table}`,list);
+  router.get(`/admin/${d.table}`,requireAdmin,list);
+  router.post(`/admin/${d.table}`,requireAdmin,async(req,res)=>{
+    const parsed=d.create.safeParse(req.body);
+    if(!parsed.success) throw new StoreError("invalid","Please check the required fields.");
+    const entries=Object.entries(parsed.data).filter(([key])=>fields[key]);
+    const result=await pool.query(`INSERT INTO public.${d.table}(${entries.map(([key])=>fields[key]).join(",")})
+      VALUES(${entries.map((_,i)=>`$${i+1}`).join(",")}) RETURNING ${columns}`,entries.map(([,value])=>value));
+    res.status(201).json(result.rows[0]);
   });
-  router.get(`/admin/${definition.table}`, requireAdmin, async (_req, res): Promise<void> => {
-    const result = await pool.query(`SELECT ${columns} FROM ${definition.table} ORDER BY ${definition.order}`);
-    res.json(definition.adminList.parse(result.rows));
+  router.patch(`/admin/${d.table}/:id`,requireAdmin,async(req,res)=>{
+    const parsed=d.update.safeParse(req.body);
+    if(!numericId.test(String(req.params.id))||!parsed.success) throw new StoreError("invalid","Invalid update.");
+    const entries=Object.entries(parsed.data).filter(([key])=>fields[key]);
+    if(!entries.length) throw new StoreError("invalid","No fields to update.");
+    const result=await pool.query(`UPDATE public.${d.table} SET ${entries.map(([key],i)=>`${fields[key]}=$${i+1}`).join(",")}
+      WHERE id=$${entries.length+1} AND is_active RETURNING ${columns}`,[...entries.map(([,v])=>v),req.params.id]);
+    if(!result.rows.length) throw new StoreError("not_found","Record not found.",404);
+    res.json(result.rows[0]);
   });
-  router.post(`/admin/${definition.table}`, requireAdmin, async (req, res): Promise<void> => {
-    const parsed = definition.create.safeParse(req.body);
-    if (!parsed.success) { res.status(400).json({ error: "Please check all required fields." }); return; }
-    const entries = Object.entries(parsed.data as Record<string, unknown>).filter(([key]) => definition.fields[key]);
-    const result = await pool.query(
-      `INSERT INTO ${definition.table} (${entries.map(([key]) => definition.fields[key]).join(",")}) VALUES (${entries.map((_, index) => `$${index + 1}`).join(",")}) RETURNING ${columns}`,
-      entries.map(([, value]) => value),
-    );
-    res.status(201).json(definition.created.parse(result.rows[0]));
-  });
-  router.patch(`/admin/${definition.table}/:id`, requireAdmin, async (req, res): Promise<void> => {
-    const params = definition.updateParams.safeParse(req.params);
-    const parsed = definition.update.safeParse(req.body);
-    if (!params.success || !uuid.safeParse(req.params.id).success || !parsed.success) { res.status(400).json({ error: "Invalid update." }); return; }
-    const entries = Object.entries(parsed.data as Record<string, unknown>).filter(([key]) => definition.fields[key]);
-    if (!entries.length) { res.status(400).json({ error: "No fields to update." }); return; }
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const previous = await client.query(`SELECT slug FROM ${definition.table} WHERE id=$1 FOR UPDATE`, [req.params.id]);
-      if (!previous.rows.length) { await client.query("ROLLBACK"); res.status(404).json({ error: "Record not found." }); return; }
-      const result = await client.query(
-        `UPDATE ${definition.table} SET ${entries.map(([key], index) => `${definition.fields[key]}=$${index + 1}`).join(",")} WHERE id=$${entries.length + 1} RETURNING ${columns}`,
-        [...entries.map(([, value]) => value), req.params.id],
-      );
-      if (definition.table === "tags" && result.rows[0].slug !== previous.rows[0].slug) {
-        await client.query("UPDATE products SET tags=array_replace(tags,$1,$2) WHERE $1=ANY(tags)", [previous.rows[0].slug, result.rows[0].slug]);
-      }
-      await client.query("COMMIT");
-      res.json(definition.updated.parse(result.rows[0]));
-    } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
-  });
-  router.delete(`/admin/${definition.table}/:id`, requireAdmin, async (req, res): Promise<void> => {
-    const params = definition.deleteParams.safeParse(req.params);
-    if (!params.success || !uuid.safeParse(req.params.id).success) { res.status(400).json({ error: "Invalid identifier." }); return; }
-    const client = await pool.connect();
-    try {
-      await client.query("BEGIN");
-      const result = await client.query(`DELETE FROM ${definition.table} WHERE id=$1 RETURNING slug`, [req.params.id]);
-      if (!result.rows.length) { await client.query("ROLLBACK"); res.status(404).json({ error: "Record not found." }); return; }
-      if (definition.table === "tags") await client.query("UPDATE products SET tags=array_remove(tags,$1) WHERE $1=ANY(tags)", [result.rows[0].slug]);
-      await client.query("COMMIT");
-      res.sendStatus(204);
-    } catch (error) { await client.query("ROLLBACK"); throw error; } finally { client.release(); }
+  router.delete(`/admin/${d.table}/:id`,requireAdmin,async(req,res)=>{
+    if(!numericId.test(String(req.params.id))) throw new StoreError("invalid","Invalid identifier.");
+    await transaction(async tx=>{
+      const record=await tx.query(`SELECT id FROM public.${d.table} WHERE id=$1 AND is_active FOR UPDATE`,[req.params.id]);
+      if(!record.rows.length) throw new StoreError("not_found","Record not found.",404);
+      const referenced=await tx.query(`SELECT 1 FROM public.products WHERE ${d.table==="categories"?"category_id":"brand_id"}=$1 AND is_active LIMIT 1`,[req.params.id]);
+      if(referenced.rows.length) throw new StoreError("in_use","Move products to another category or brand before deleting this one.",409);
+      await tx.query(`UPDATE public.${d.table} SET is_active=false WHERE id=$1`,[req.params.id]);
+    });
+    res.sendStatus(204);
   });
 }
+router.get("/tags",async(_req,res)=>{res.json(await listTags());});
+router.get("/admin/tags",requireAdmin,async(_req,res)=>{res.json(await listTags());});
+router.post("/admin/tags",requireAdmin,async(req,res)=>{
+  const parsed=CreateTagBody.safeParse(req.body);
+  if(!parsed.success) throw new StoreError("invalid","Check the tag fields.");
+  res.status(201).json(await mutateTags("create",null,parsed.data));
+});
+router.patch("/admin/tags/:id",requireAdmin,async(req,res)=>{
+  const parsed=UpdateTagBody.safeParse(req.body);
+  if(!parsed.success||!z.string().uuid().safeParse(req.params.id).success) throw new StoreError("invalid","Invalid tag update.");
+  res.json(await mutateTags("update",String(req.params.id),parsed.data));
+});
+router.delete("/admin/tags/:id",requireAdmin,async(req,res)=>{
+  if(!z.string().uuid().safeParse(req.params.id).success) throw new StoreError("invalid","Invalid tag.");
+  await mutateTags("delete",String(req.params.id),{});
+  res.sendStatus(204);
+});
 export default router;
