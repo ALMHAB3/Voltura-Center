@@ -34,6 +34,7 @@ const shippedOrder = (): AdminOrder => ({
   updatedAt: '2026-11-01T12:00:00.000Z',
   items: [{ id: '1', productId: '2', productName: 'Test product', unitPrice: 20, quantity: 1 }],
 });
+const pendingOrder = (): AdminOrder => ({ ...shippedOrder(), status: 'pending' });
 
 describe('admin delivery confirmation', () => {
   it('records not received without completing the order, then records receipt as completed', async () => {
@@ -58,6 +59,55 @@ describe('admin delivery confirmation', () => {
     await waitFor(() => expect(current.status).toBe('completed'));
     await waitFor(() => expect(screen.queryByTestId('delivery-confirmation-42')).toBeNull());
     expect(mocks.updateOrderDeliveryOutcome.mock.calls.map((call) => call[1])).toEqual(['not_received', 'received']);
+    client.clear();
+  });
+
+  it('allows rejecting a pending order', async () => {
+    let current = pendingOrder();
+    mocks.fetchAdminOrders.mockImplementation(async () => ({ items: [current], total: 1 }));
+    mocks.updateOrderStatus.mockImplementation(async (_id: string, status: 'approved' | 'rejected') => {
+      current = { ...current, status };
+      return current;
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><LangProvider><OrdersPanel /></LangProvider></QueryClientProvider>);
+    await screen.findByTestId('row-order-42');
+
+    fireEvent.click(screen.getByTestId('button-status-42-rejected'));
+    await waitFor(() => expect(current.status).toBe('rejected'));
+    expect(mocks.updateOrderStatus).toHaveBeenCalledWith('42', 'rejected');
+    client.clear();
+  });
+
+  it('keeps a failed delivery with the courier until the admin records its return', async () => {
+    let current = shippedOrder();
+    mocks.fetchAdminOrders.mockImplementation(async () => ({ items: [current], total: 1 }));
+    mocks.updateOrderDeliveryOutcome.mockImplementation(async (_id: string, outcome: 'received' | 'not_received') => {
+      current = { ...current, deliveryOutcome: outcome, ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
+      return current;
+    });
+    mocks.updateOrderStatus.mockImplementation(async (_id: string, status: 'returned') => {
+      current = { ...current, status };
+      return current;
+    });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<QueryClientProvider client={client}><LangProvider><OrdersPanel /></LangProvider></QueryClientProvider>);
+    await screen.findByTestId('row-order-42');
+    fireEvent.click(screen.getByTestId('button-toggle-order-42'));
+
+    fireEvent.click(screen.getByTestId('button-delivery-not-received-42'));
+    await screen.findByTestId('button-courier-returned-42');
+    expect(current.status).toBe('shipped');
+    expect(screen.getByTestId('delivery-outcome-42').textContent).toContain('شركة التوصيل');
+
+    fireEvent.click(screen.getByTestId('button-courier-returned-42'));
+    await waitFor(() => expect(current.status).toBe('returned'));
+    expect(mocks.updateOrderStatus).toHaveBeenCalledWith('42', 'returned');
+    await waitFor(() => expect(screen.queryByTestId('delivery-confirmation-42')).toBeNull());
     client.clear();
   });
 });

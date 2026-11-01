@@ -59,6 +59,7 @@ export const STATUS: Record<string, [string, string]> = {
   shipped: ['مع شركة التوصيل', 'With the delivery company'],
   completed: ['تم التسليم', 'Delivered'],
   returned: ['مرتجع', 'Returned'],
+  rejected: ['مرفوض / ملغي', 'Rejected / cancelled'],
 };
 export const STATUS_HINT: Record<string, [string, string]> = {
   pending: ['استلمنا طلبك وسيراجعه فريق المتجر قريباً.', 'We received your order and the store team will review it shortly.'],
@@ -66,6 +67,7 @@ export const STATUS_HINT: Record<string, [string, string]> = {
   shipped: ['سُلّم طلبك لشركة التوصيل وهو في الطريق إليك.', 'Your order was handed to the delivery company and is on its way.'],
   completed: ['تم تسليم طلبك. شكراً لتسوقك من فولتورا سنتر.', 'Your order has been delivered. Thank you for shopping with Voltura Center.'],
   returned: ['تم إرجاع هذا الطلب. تواصل معنا للمساعدة.', 'This order was returned. Contact us if you need help.'],
+  rejected: ['تم رفض أو إلغاء الطلب وأُعيدت الكميات إلى المخزون.', 'The order was rejected or cancelled and its items were restocked.'],
 };
 export const PAYMENT: Record<string, [string, string]> = {
   cash_on_delivery: ['الدفع عند الاستلام', 'Cash on delivery'],

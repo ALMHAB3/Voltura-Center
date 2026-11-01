@@ -15,4 +15,5 @@ export const OrderTrackingStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;

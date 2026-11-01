@@ -1,7 +1,7 @@
 import { customFetch } from '@workspace/api-client-react';
 import { TrackOrdersResponse } from '@workspace/api-zod';
 
-export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned';
+export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned' | 'rejected';
 export type DeliveryOutcome = 'received' | 'not_received';
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer';
 export type RecordedPaymentMethod = PaymentMethod | 'stripe';

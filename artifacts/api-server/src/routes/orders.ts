@@ -34,14 +34,14 @@ router.get("/orders/track",trackLimit,async(req,res)=>{
   res.set("Cache-Control","no-store").json(TrackOrdersResponse.parse(await trackStoreOrders(q.data)));
 });
 router.get("/admin/orders",requireAdmin,async(req,res)=>{
-  const parsed=z.object({status:z.enum(["pending","approved","shipped","completed","returned"]).optional(),
+  const parsed=z.object({status:z.enum(["pending","approved","shipped","completed","returned","rejected"]).optional(),
     q:z.string().trim().max(80).optional(),limit:z.coerce.number().int().min(1).max(200).default(100),
     offset:z.coerce.number().int().min(0).default(0)}).safeParse(req.query);
   if(!parsed.success) throw new StoreError("invalid","Invalid order filters.");
   res.set("Cache-Control","no-store").json(ListAdminOrdersResponse.parse(await queryStoreOrders(parsed.data)));
 });
 router.patch("/admin/orders/:id",requireAdmin,async(req,res)=>{
-  const parsed=z.object({status:z.enum(["approved","shipped","completed","returned"])}).safeParse(req.body);
+  const parsed=z.object({status:z.enum(["approved","shipped","completed","returned","rejected"])}).safeParse(req.body);
   if(!numericId.test(String(req.params.id))||!parsed.success) throw new StoreError("invalid","Invalid order status.");
   res.set("Cache-Control","no-store").json(UpdateOrderStatusResponse.parse(await transitionStoreOrder(String(req.params.id),parsed.data.status)));
 });

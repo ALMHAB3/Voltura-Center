@@ -15,4 +15,5 @@ export const ListAdminOrdersStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;

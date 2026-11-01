@@ -413,6 +413,7 @@ export const OrderTrackingStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;
 
 export type OrderTrackingPaymentMethod = typeof OrderTrackingPaymentMethod[keyof typeof OrderTrackingPaymentMethod];
@@ -492,6 +493,7 @@ export const AdminOrderStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;
 
 /**
@@ -565,6 +567,7 @@ export const OrderStatusUpdateStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;
 
 export interface OrderStatusUpdate {
@@ -704,5 +707,6 @@ export const ListAdminOrdersStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;
 

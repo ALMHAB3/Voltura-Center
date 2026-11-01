@@ -7,7 +7,7 @@ export type DeliveryOutcome = "received" | "not_received";
 
 export const publicStatus = (status:string) => ({
   pending:"pending",paid:"approved",processing:"approved",shipped:"shipped",
-  delivered:"completed",cancelled:"returned",refunded:"returned",
+  delivered:"completed",cancelled:"rejected",refunded:"returned",
 }[status] ?? "pending");
 const publicPayment = (value:string) => value==="cod"?"cash_on_delivery":value;
 function serializeOrder(row:any,items:any[]=[]) {
@@ -33,7 +33,7 @@ export async function queryStoreOrders(filters:{status?:string;q?:string;limit:n
   const args:unknown[]=[];
   const bind=(value:unknown)=>{args.push(value);return `$${args.length}`;};
   const where:string[]=[];
-  const statuses:Record<string,string[]>={pending:["pending"],approved:["paid","processing"],shipped:["shipped"],completed:["delivered"],returned:["cancelled","refunded"]};
+  const statuses:Record<string,string[]>={pending:["pending"],approved:["paid","processing"],shipped:["shipped"],completed:["delivered"],rejected:["cancelled"],returned:["refunded"]};
   if(filters.status) where.push(`status=ANY(${bind(statuses[filters.status]??[])}::text[])`);
   if(filters.q) {const q=bind(`%${filters.q.replace(/[%_]/g,"")}%`);where.push(`(order_number ILIKE ${q} OR recipient_name ILIKE ${q} OR phone ILIKE ${q} OR city_name_ar ILIKE ${q})`);}
   const clause=where.length?`WHERE ${where.join(" AND ")}`:"";
@@ -170,8 +170,16 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
   const work=async(tx:StoreClient)=>{
     const order=(await tx.query("SELECT * FROM public.orders WHERE id=$1 FOR UPDATE",[id])).rows[0];
     if(!order) throw new StoreError("not_found","Order not found.",404);
-    const target:Record<string,string>={approved:"processing",shipped:"shipped",completed:"delivered",returned:"refunded"};
-    if(publicStatus(order.status)===status) return getStoreOrder(id,tx);
+    const currentStatus=publicStatus(order.status);
+    const target:Record<string,string>={approved:"processing",shipped:"shipped",completed:"delivered",returned:"refunded",rejected:"cancelled"};
+    if(currentStatus===status) return getStoreOrder(id,tx);
+    if(status==="rejected"&&currentStatus!=="pending")
+      throw new StoreError("invalid_transition","Only pending orders can be rejected.",409);
+    if(status==="returned"&&currentStatus==="shipped") {
+      const delivery=await setting<{outcome?:DeliveryOutcome}|null>(`delivery.${id}`,null,tx);
+      if(delivery?.outcome!=="not_received")
+        throw new StoreError("delivery_not_returned","Record that the customer did not receive the order before marking it returned.",409);
+    }
     if(status==="completed"&&publicStatus(order.status)==="shipped") {
       const delivery=await setting<{outcome?:string}|null>(`delivery.${id}`,null,tx);
       if(delivery?.outcome!=="received")
@@ -180,9 +188,13 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
     const next=target[status];
     const valid=await tx.query("SELECT 1 FROM public.order_status_transitions WHERE from_status=$1 AND to_status=$2",[order.status,next]);
     if(!valid.rows.length) throw new StoreError("invalid_transition","This status change is not allowed by the existing database. Mark a delivered return as returned.",409);
-    await tx.query("SELECT set_config('app.reason','Updated through Voltura admin',true)");
+    const reason=status==="rejected"?"Rejected by Voltura admin"
+      :status==="returned"&&currentStatus==="shipped"?"Returned after failed delivery"
+      :"Updated through Voltura admin";
+    await tx.query("SELECT set_config('app.reason',$1,true)",[reason]);
     await tx.query("UPDATE public.orders SET status=$1 WHERE id=$2",[next,id]);
     if(next==="refunded") await tx.query("SELECT public.restock_order($1,'refund',NULL)",[id]);
+    if(next==="cancelled") await tx.query("SELECT public.restock_order($1,'cancel',NULL)",[id]);
     return getStoreOrder(id,tx);
   };
   return client?work(client):transaction(work);

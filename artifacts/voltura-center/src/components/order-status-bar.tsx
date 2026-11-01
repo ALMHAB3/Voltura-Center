@@ -3,9 +3,9 @@ import { useLang, STATUS, FLOW } from '@/lib/i18n';
 
 export function OrderStatusBar({ status }: { status: string }) {
   const { t } = useLang();
-  if (status === 'returned')
+  if (status === 'returned' || status === 'rejected')
     return (
-      <div className="flex items-center gap-2 rounded-full bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive"><Undo2 size={16} /> {t(...STATUS.returned)}</div>
+      <div className="flex items-center gap-2 rounded-full bg-destructive/10 px-3 py-2 text-sm font-bold text-destructive"><Undo2 size={16} /> {t(...STATUS[status])}</div>
     );
   const idx = FLOW.indexOf(status);
   return (

@@ -15,4 +15,5 @@ export const AdminOrderStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;

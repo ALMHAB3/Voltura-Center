@@ -7,7 +7,7 @@ import { displayPhone } from '@/lib/phone';
 import { invalidateAll, inputCls, useDebounced } from '@/lib/util';
 
 type Next = Exclude<OrderStatus, 'pending'>;
-const FILTERS: ('' | OrderStatus)[] = ['', 'pending', 'approved', 'shipped', 'completed', 'returned'];
+const FILTERS: ('' | OrderStatus)[] = ['', 'pending', 'approved', 'shipped', 'completed', 'returned', 'rejected'];
 
 function OrderCard({ o }: { o: AdminOrder }) {
   const { t, lang } = useLang();
@@ -21,17 +21,25 @@ function OrderCard({ o }: { o: AdminOrder }) {
     mutationFn: (outcome: DeliveryOutcome) => updateOrderDeliveryOutcome(o.id, outcome),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
   });
-  // Honor the existing database's lifecycle: only delivered orders can be refunded.
+  // Rejections and returns use the database's one-time stock-restoration rules.
   const actions: { status: Next; label: string; tone: 'primary' | 'danger' }[] =
-    o.status === 'pending' ? [{ status: 'approved', label: t('قبول الطلب', 'Approve Order'), tone: 'primary' }]
+    o.status === 'pending' ? [
+      { status: 'approved', label: t('قبول الطلب', 'Approve Order'), tone: 'primary' },
+      { status: 'rejected', label: t('رفض الطلب', 'Reject Order'), tone: 'danger' },
+    ]
     : o.status === 'approved' ? [{ status: 'shipped', label: t('تسليم لشركة التوصيل', 'Handed to Delivery Company'), tone: 'primary' }]
     : o.status === 'shipped' ? []
     : o.status === 'completed' ? [
       { status: 'returned', label: t('مرتجع', 'Returned'), tone: 'danger' },
     ] : [];
   const run = (a: { status: Next }) => {
+    if (a.status === 'rejected' && !window.confirm(t('رفض هذا الطلب؟ ستُعاد الكميات إلى المخزون.', 'Reject this order? Its quantities will be restored to stock.'))) return;
     if (a.status === 'returned' && !window.confirm(t('تأكيد تحويل الطلب إلى مرتجع؟ ستُعاد الكميات إلى المخزون ولا يمكن التراجع.', 'Mark this order as returned? The items go back to stock and this cannot be undone.'))) return;
     m.mutate(a.status);
+  };
+  const markCourierReturn = () => {
+    if (!window.confirm(t('تأكيد رجوع الطلب من شركة التوصيل؟ ستُعاد الكميات إلى المخزون.', 'Confirm the order has returned from the delivery company? Its quantities will be restored to stock.'))) return;
+    m.mutate('returned');
   };
   const phone = displayPhone(o.phone);
   const row = (label: string, value: string, mono?: boolean) => (
@@ -81,21 +89,29 @@ function OrderCard({ o }: { o: AdminOrder }) {
               {o.deliveryOutcome && <p className="text-sm font-semibold" data-testid={`delivery-outcome-${o.id}`}>
                 {o.deliveryOutcome === 'received'
                   ? t('أكد العميل استلام الطلب.', 'Customer confirmed receiving the order.')
-                  : t('لم يستلم العميل الطلب. يبقى قيد التوصيل ولا تعاد الكمية للمخزون.', 'Customer did not receive the order. It remains in delivery; stock is not restored.')}
+                  : t('لم يستلم العميل الطلب. بقي لدى شركة التوصيل؛ عند رجوعه للمتجر اضغط «رجع إلى المتجر».', 'Customer did not receive it. It remains with the delivery company; when it returns to the store, mark it returned.')}
               </p>}
               <div className="flex flex-wrap gap-2">
-                <button disabled={delivery.isPending} onClick={() => delivery.mutate('received')}
+                <button disabled={delivery.isPending || m.isPending} onClick={() => delivery.mutate('received')}
                   data-testid={`button-delivery-received-${o.id}`}
                   className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full bg-primary px-5 text-sm font-bold text-primary-foreground disabled:opacity-50">
                   {delivery.isPending && delivery.variables === 'received' && <Loader2 className="h-4 w-4 animate-spin" />}
                   {t('استلم العميل الطلب', 'Customer received it')}
                 </button>
-                <button disabled={delivery.isPending} onClick={() => delivery.mutate('not_received')}
+                <button disabled={delivery.isPending || m.isPending} onClick={() => delivery.mutate('not_received')}
                   data-testid={`button-delivery-not-received-${o.id}`}
                   className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-destructive/40 px-5 text-sm font-bold text-destructive disabled:opacity-50">
                   {delivery.isPending && delivery.variables === 'not_received' && <Loader2 className="h-4 w-4 animate-spin" />}
                   {t('لم يستلم العميل الطلب', 'Customer did not receive it')}
                 </button>
+                {o.deliveryOutcome === 'not_received' && (
+                  <button disabled={m.isPending} onClick={markCourierReturn}
+                    data-testid={`button-courier-returned-${o.id}`}
+                    className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-destructive/40 px-5 text-sm font-bold text-destructive disabled:opacity-50">
+                    {m.isPending && m.variables === 'returned' && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {t('رجع إلى المتجر', 'Returned to Store')}
+                  </button>
+                )}
               </div>
               {delivery.isError && <p className="text-destructive" role="alert">{t('تعذر حفظ نتيجة التوصيل. حدّث الصفحة وحاول مجدداً.', 'Could not save the delivery result. Reload and try again.')}</p>}
             </div>

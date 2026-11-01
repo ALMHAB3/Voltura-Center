@@ -14,4 +14,5 @@ export const OrderStatusUpdateStatus = {
   shipped: 'shipped',
   completed: 'completed',
   returned: 'returned',
+  rejected: 'rejected',
 } as const;

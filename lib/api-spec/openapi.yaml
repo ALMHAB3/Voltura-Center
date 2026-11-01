@@ -838,7 +838,7 @@ paths:
       security:
         - SupabaseBearer: []
       parameters:
-        - { name: status, in: query, schema: { type: string, enum: [pending, approved, shipped, completed, returned] } }
+        - { name: status, in: query, schema: { type: string, enum: [pending, approved, shipped, completed, returned, rejected] } }
         - { name: q, in: query, schema: { type: string } }
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 100 } }
         - { name: offset, in: query, schema: { type: integer, minimum: 0, default: 0 } }
@@ -1237,7 +1237,7 @@ components:
       type: object
       properties:
         orderNumber: { type: string }
-        status: { type: string, enum: [pending, approved, shipped, completed, returned] }
+        status: { type: string, enum: [pending, approved, shipped, completed, returned, rejected] }
         paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer, stripe] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
@@ -1314,7 +1314,7 @@ components:
         region: { type: string }
         paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer, stripe] }
         note: { type: ["string", "null"] }
-        status: { type: string, enum: [pending, approved, shipped, completed, returned] }
+        status: { type: string, enum: [pending, approved, shipped, completed, returned, rejected] }
         deliveryOutcome: { type: ["string", "null"], enum: [received, not_received, null] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
@@ -1350,7 +1350,7 @@ components:
     OrderStatusUpdate:
       type: object
       properties:
-        status: { type: string, enum: [approved, shipped, completed, returned] }
+        status: { type: string, enum: [approved, shipped, completed, returned, rejected] }
       required: [status]
     DeliveryOutcomeUpdate:
       type: object

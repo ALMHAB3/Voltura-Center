@@ -122,7 +122,7 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.equal(order.items[0].unitPrice,price);
       await transitionStoreOrder(order.id,"approved",client);
       await transitionStoreOrder(order.id,"shipped",client);
-      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"invalid_transition"});
+      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"delivery_not_returned"});
       await assert.rejects(transitionStoreOrder(order.id,"completed",client),{code:"delivery_confirmation_required"});
       const notReceived=await updateDeliveryOutcome(order.id,"not_received",client);
       assert.equal(notReceived.status,"shipped");
@@ -136,6 +136,37 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.equal((await transitionStoreOrder(order.id,"returned",client))!.status,"returned");
       assert.equal((await storeProduct(product.id,client)).stock,5);
       await transitionStoreOrder(order.id,"returned",client);
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+    });
+    await t.test("pending rejection and failed-delivery return restore stock exactly once",async()=>{
+      const order=await placeStoreOrder({...request,requestId:randomUUID(),expectedTotalPrice:price,
+        items:[{productId:product.id,quantity:1}]},client);
+      const adminOrder=(await queryStoreOrders({q:order.orderNumber,limit:10,offset:0},client)).items[0];
+      assert.ok(adminOrder);
+      assert.equal((await storeProduct(product.id,client)).stock,4);
+      await transitionStoreOrder(adminOrder.id,"rejected",client);
+      assert.equal((await queryStoreOrders({status:"rejected",q:order.orderNumber,limit:10,offset:0},client)).items[0].status,"rejected");
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+      await transitionStoreOrder(adminOrder.id,"rejected",client);
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+
+      const courierOrder=await placeStoreOrder({...request,requestId:randomUUID(),expectedTotalPrice:price,
+        items:[{productId:product.id,quantity:1}]},client);
+      const courierAdminOrder=(await queryStoreOrders({q:courierOrder.orderNumber,limit:10,offset:0},client)).items[0];
+      assert.ok(courierAdminOrder);
+      await transitionStoreOrder(courierAdminOrder.id,"approved",client);
+      await transitionStoreOrder(courierAdminOrder.id,"shipped",client);
+      await assert.rejects(transitionStoreOrder(courierAdminOrder.id,"returned",client),{code:"delivery_not_returned"});
+      await updateDeliveryOutcome(courierAdminOrder.id,"not_received",client);
+      assert.equal((await storeProduct(product.id,client)).stock,4);
+      const allowedReturn=await client.query(`SELECT 1 FROM public.order_status_transitions
+        WHERE from_status='shipped' AND to_status='refunded'`);
+      assert.equal(allowedReturn.rowCount,1,"Apply supabase/03-order-return-transition.sql before enabling courier returns.");
+      const returned=await transitionStoreOrder(courierAdminOrder.id,"returned",client);
+      assert.ok(returned);
+      assert.equal(returned.status,"returned");
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+      await transitionStoreOrder(courierAdminOrder.id,"returned",client);
       assert.equal((await storeProduct(product.id,client)).stock,5);
     });
     await t.test("bank-transfer checkout remains available",async()=>{

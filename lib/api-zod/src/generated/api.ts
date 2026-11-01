@@ -105,7 +105,7 @@ export const ConfirmOrderReceiptResponse = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -184,7 +184,7 @@ export const ListCustomerOrdersResponseItem = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -446,7 +446,7 @@ export const TrackOrdersQueryParams = zod.object({
 
 export const TrackOrdersResponseItem = zod.object({
   "orderNumber": zod.string(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -542,7 +542,7 @@ export const GetAdminSummaryResponse = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -970,7 +970,7 @@ export const listAdminOrdersQueryOffsetMin = 0;
 
 
 export const ListAdminOrdersQueryParams = zod.object({
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']).optional(),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']).optional(),
   "q": zod.coerce.string().optional(),
   "limit": zod.coerce.number().int().min(1).max(listAdminOrdersQueryLimitMax).default(listAdminOrdersQueryLimitDefault),
   "offset": zod.coerce.number().int().min(listAdminOrdersQueryOffsetMin).default(listAdminOrdersQueryOffsetDefault)
@@ -985,7 +985,7 @@ export const ListAdminOrdersResponse = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -1010,7 +1010,7 @@ export const UpdateOrderStatusParams = zod.object({
 })
 
 export const UpdateOrderStatusBody = zod.object({
-  "status": zod.enum(['approved', 'shipped', 'completed', 'returned'])
+  "status": zod.enum(['approved', 'shipped', 'completed', 'returned', 'rejected'])
 })
 
 export const UpdateOrderStatusResponse = zod.object({
@@ -1021,7 +1021,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
@@ -1055,7 +1055,7 @@ export const UpdateOrderDeliveryOutcomeResponse = zod.object({
   "region": zod.string(),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
-  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
+  "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
