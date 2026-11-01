@@ -73,3 +73,4 @@ timeoutMs = 20000
 
 [userenv.shared]
 ADMIN_EMAILS = "almotasimhabz@gmail.com"
+STORE_WHATSAPP_NUMBER = "218931694345"

@@ -268,12 +268,35 @@ export interface OrderLineInput {
   quantity: number;
 }
 
+export type OrderInputPaymentMethod = typeof OrderInputPaymentMethod[keyof typeof OrderInputPaymentMethod];
+
+
+export const OrderInputPaymentMethod = {
+  cash_on_delivery: 'cash_on_delivery',
+  bank_transfer: 'bank_transfer',
+} as const;
+
 export interface OrderInput {
   /**
      * @minLength 36
      * @maxLength 36
      */
   requestId: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  customerName: string;
+  /**
+     * @minLength 2
+     * @maxLength 60
+     */
+  region: string;
+  /**
+     * @minLength 5
+     * @maxLength 240
+     */
+  deliveryAddress: string;
   /** @minimum 0 */
   expectedTotalPrice: number;
   /**
@@ -281,6 +304,7 @@ export interface OrderInput {
      * @maxLength 24
      */
   phone: string;
+  paymentMethod: OrderInputPaymentMethod;
   /** @maxLength 500 */
   note?: string;
   /**
@@ -376,6 +400,8 @@ export interface OrderCreated {
   paymentMethod: OrderCreatedPaymentMethod;
   totalPrice: number;
   createdAt: string;
+  /** @nullable */
+  whatsappUrl: string | null;
 }
 
 export type OrderTrackingStatus = typeof OrderTrackingStatus[keyof typeof OrderTrackingStatus];

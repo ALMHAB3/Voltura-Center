@@ -14,4 +14,6 @@ export interface OrderCreated {
   paymentMethod: OrderCreatedPaymentMethod;
   totalPrice: number;
   createdAt: Date;
+  /** @nullable */
+  whatsappUrl: string | null;
 }

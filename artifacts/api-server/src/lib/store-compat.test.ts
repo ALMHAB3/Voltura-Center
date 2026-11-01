@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { removeProduct, saveProduct, storeProduct, storeProducts } from "./store-catalog";
-import { placeStoreOrder, transitionStoreOrder, updateDeliveryOutcome, queryStoreOrders, orderFingerprint, trackStoreOrders } from "./store-orders";
+import { placeStoreOrder, transitionStoreOrder, updateDeliveryOutcome, queryStoreOrders, orderFingerprint, trackStoreOrders, storeOrderWhatsAppUrl } from "./store-orders";
 import { numericId } from "./store-db";
 import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse } from "@workspace/api-zod";
 
@@ -11,7 +11,7 @@ test("numeric identifiers and canonical checkout fingerprints",()=>{
   assert.ok(numericId.test("123"));
   assert.ok(!numericId.test("1 OR 1=1"));
   assert.ok(!numericId.test("0"));
-  const order={phone:"0912345678",customerName:"Test",region:"Tripoli",paymentMethod:"cash_on_delivery",expectedTotalPrice:20,
+  const order={phone:"0912345678",customerName:"Test",region:"Tripoli",deliveryAddress:"Al Fatah Street",paymentMethod:"cash_on_delivery",expectedTotalPrice:20,
     items:[{productId:"2",quantity:1},{productId:"1",quantity:1}]};
   assert.equal(orderFingerprint(order),orderFingerprint({...order,items:[...order.items].reverse()}));
 });
@@ -69,7 +69,8 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.deepEqual(variant,{stock:4,reserved:2});
       await client.query("UPDATE public.product_variants SET stock=5,reserved=0 WHERE product_id=$1",[product.id]);
     });
-    const request={requestId:randomUUID(),customerName:"Migration Test",region:"Tripoli",phone:"0912345678",
+    const request={requestId:randomUUID(),customerName:"Migration Test",region:"Tripoli",deliveryAddress:"Al Fatah Street, building 12",
+      phone:"0912345678",
       paymentMethod:"cash_on_delivery",expectedTotalPrice:price*2,items:[{productId:product.id,quantity:2}]};
     let placed:any;
     await t.test("invalid prices and stock do not create orders",async()=>{
@@ -78,10 +79,22 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
     });
     await t.test("guest checkout snapshots prices and decrements available stock",async()=>{
       placed=await placeStoreOrder(request,client);
-      CreateOrderResponse.parse(placed);
+      const whatsappUrl=await storeOrderWhatsAppUrl(placed.orderNumber,client);
+      CreateOrderResponse.parse({...placed,whatsappUrl});
       assert.equal(placed.paymentMethod,"cash_on_delivery");
       assert.equal(placed.totalPrice,price*2);
       assert.equal((await storeProduct(product.id,client)).stock,3);
+      assert.ok(whatsappUrl);
+      const message=decodeURIComponent(new URL(whatsappUrl).searchParams.get("text")!);
+      assert.match(message,new RegExp(placed.orderNumber));
+      assert.match(message,/Migration Test/);
+      assert.match(message,/218912345678/);
+      assert.match(message,/Tripoli/);
+      assert.match(message,/Al Fatah Street, building 12/);
+      assert.match(message,/منتج تجريبي/);
+      assert.match(message,/× 2/);
+      assert.match(message,new RegExp(`${price}`));
+      assert.match(message,new RegExp(`${price*2}`));
     });
     await t.test("tracking and admin order APIs match their generated contracts",async()=>{
       const tracked=await trackStoreOrders(placed.orderNumber,client);

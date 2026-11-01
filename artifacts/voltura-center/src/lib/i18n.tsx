@@ -49,9 +49,9 @@ export function img(url: string | null | undefined) {
   return url;
 }
 
-export const WA_NUMBER = '218931694345';
-export const WA_LINK = `https://wa.me/${WA_NUMBER}`;
-export const PHONE = '0931694345';
+const storeWhatsAppNumber = (import.meta.env.VITE_STORE_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
+export const WA_LINK = storeWhatsAppNumber ? `https://wa.me/${storeWhatsAppNumber}` : '#';
+export const PHONE = storeWhatsAppNumber.startsWith('218') ? `0${storeWhatsAppNumber.slice(3)}` : storeWhatsAppNumber;
 
 export const STATUS: Record<string, [string, string]> = {
   pending: ['بانتظار الموافقة', 'Awaiting approval'],

@@ -383,6 +383,15 @@ export const ListTagsResponse = zod.array(ListTagsResponseItem)
 export const createOrderBodyRequestIdMin = 36;
 export const createOrderBodyRequestIdMax = 36;
 
+export const createOrderBodyCustomerNameMin = 2;
+export const createOrderBodyCustomerNameMax = 80;
+
+export const createOrderBodyRegionMin = 2;
+export const createOrderBodyRegionMax = 60;
+
+export const createOrderBodyDeliveryAddressMin = 5;
+export const createOrderBodyDeliveryAddressMax = 240;
+
 export const createOrderBodyExpectedTotalPriceMin = 0;
 
 export const createOrderBodyPhoneMin = 7;
@@ -398,8 +407,12 @@ export const createOrderBodyItemsMax = 30;
 
 export const CreateOrderBody = zod.object({
   "requestId": zod.string().min(createOrderBodyRequestIdMin).max(createOrderBodyRequestIdMax),
+  "customerName": zod.string().min(createOrderBodyCustomerNameMin).max(createOrderBodyCustomerNameMax),
+  "region": zod.string().min(createOrderBodyRegionMin).max(createOrderBodyRegionMax),
+  "deliveryAddress": zod.string().min(createOrderBodyDeliveryAddressMin).max(createOrderBodyDeliveryAddressMax),
   "expectedTotalPrice": zod.number().min(createOrderBodyExpectedTotalPriceMin),
   "phone": zod.string().min(createOrderBodyPhoneMin).max(createOrderBodyPhoneMax),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
   "note": zod.string().max(createOrderBodyNoteMax).optional(),
   "items": zod.array(zod.object({
   "productId": zod.string(),
@@ -412,7 +425,8 @@ export const CreateOrderResponse = zod.object({
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
   "totalPrice": zod.number(),
-  "createdAt": zod.coerce.date()
+  "createdAt": zod.coerce.date(),
+  "whatsappUrl": zod.string().url().nullable()
 })
 
 

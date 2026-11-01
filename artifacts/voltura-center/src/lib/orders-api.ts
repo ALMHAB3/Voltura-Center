@@ -10,13 +10,14 @@ export interface NewOrder {
   requestId: string;
   customerName: string;
   region: string;
+  deliveryAddress: string;
   phone: string;
   paymentMethod: PaymentMethod;
   note?: string;
   expectedTotalPrice: number;
   items: { productId: string; quantity: number }[];
 }
-export interface PlacedOrder { orderNumber: string; status: OrderStatus; paymentMethod: PaymentMethod; totalPrice: number; createdAt: string }
+export interface PlacedOrder { orderNumber: string; status: OrderStatus; paymentMethod: PaymentMethod; totalPrice: number; createdAt: string; whatsappUrl: string | null }
 export interface TrackedOrder {
   orderNumber: string; status: OrderStatus; paymentMethod: RecordedPaymentMethod; totalPrice: number;
   createdAt: string; updatedAt: string; items: { productName: string; quantity: number }[];

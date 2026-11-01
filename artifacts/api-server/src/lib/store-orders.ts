@@ -61,7 +61,8 @@ export function orderFingerprint(data:any) {
   const quantities=new Map<string,number>();
   for(const item of data.items) quantities.set(item.productId,(quantities.get(item.productId)??0)+item.quantity);
   return createHash("sha256").update(JSON.stringify({phone:normalizePhone(data.phone),name:data.customerName,
-    region:data.region,pay:data.paymentMethod,note:data.note??"",items:[...quantities].sort(),total:data.expectedTotalPrice})).digest("hex");
+    region:data.region,deliveryAddress:data.deliveryAddress,pay:data.paymentMethod,note:data.note??"",
+    items:[...quantities].sort(),total:data.expectedTotalPrice})).digest("hex");
 }
 export async function placeStoreOrder(data:any,client?:StoreClient) {
   const work=async(tx:StoreClient)=>{
@@ -111,10 +112,10 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
     if(!customer) throw new StoreError("configuration","The customer role is not configured.",503);
     const number="VC-"+randomBytes(8).toString("hex").toUpperCase();
     const order=(await tx.query(`INSERT INTO public.orders(order_number,user_id,request_id,payment_method,recipient_name,
-      phone,city_name_ar,city_name_en,customer_note,fx_rate,subtotal_usd_cents,subtotal_lyd,total_lyd)
-      VALUES($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10,$11,$11) RETURNING *`,
+      phone,city_name_ar,city_name_en,street,customer_note,fx_rate,subtotal_usd_cents,subtotal_lyd,total_lyd)
+      VALUES($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10,$11,$12,$12) RETURNING *`,
       [number,customer.id,data.requestId,data.paymentMethod==="cash_on_delivery"?"cod":"bank_transfer",
-        data.customerName,phone,data.region,data.note||null,pricing.rate,totalUsd,total])).rows[0];
+        data.customerName,phone,data.region,data.deliveryAddress,data.note||null,pricing.rate,totalUsd,total])).rows[0];
     for(const {product,v,quantity,price} of selected) {
       await tx.query(`INSERT INTO public.order_items(order_id,variant_id,product_id,sku,name_ar,name_en,quantity,
         unit_price_usd_cents,unit_price_lyd,line_total_lyd,unit_cost_usd_cents,warranty_months)
@@ -133,6 +134,33 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
     return placed(order);
   };
   return client?work(client):transaction(work);
+}
+const cleanMessageText=(value:unknown)=>String(value??"").replace(/[\r\n\t]+/g," ").trim();
+const formatLyd=(value:unknown)=>Number(value).toLocaleString("en-US",{maximumFractionDigits:3});
+export function buildStoreOrderWhatsAppUrl(order:any,items:any[],storeNumber:string) {
+  const number=storeNumber.replace(/\D/g,"");
+  if(!/^\d{8,15}$/.test(number)) return null;
+  const lines=[
+    "السلام عليكم، أؤكد طلبي من Voltura Center",
+    `رقم الطلب: ${cleanMessageText(order.order_number)}`,
+    `الاسم: ${cleanMessageText(order.recipient_name)}`,
+    `رقم الهاتف: ${cleanMessageText(order.phone)}`,
+    `عنوان التوصيل: ${[order.city_name_ar??order.city_name_en,order.street].map(cleanMessageText).filter(Boolean).join("، ")}`,
+    "المنتجات:",
+    ...items.map(item=>`- ${cleanMessageText(item.name_ar??item.name_en)} × ${item.quantity} — ${formatLyd(item.unit_price_lyd)} د.ل للوحدة`),
+    `الإجمالي: ${formatLyd(order.total_lyd)} د.ل`,
+  ];
+  return `https://wa.me/${number}?text=${encodeURIComponent(lines.join("\n"))}`;
+}
+export async function storeOrderWhatsAppUrl(orderNumber:string,client:StoreClient=pool) {
+  const storeNumber=process.env.STORE_WHATSAPP_NUMBER??"";
+  if(!/^\+?\d{8,15}$/.test(storeNumber.trim())) return null;
+  const {rows}=await client.query(`SELECT o.order_number,o.recipient_name,o.phone,o.city_name_ar,o.city_name_en,o.street,o.total_lyd
+    FROM public.orders o WHERE o.order_number=$1`,[orderNumber]);
+  if(!rows.length) return null;
+  const items=await client.query(`SELECT name_ar,name_en,quantity,unit_price_lyd
+    FROM public.order_items WHERE order_id=(SELECT id FROM public.orders WHERE order_number=$1) ORDER BY id`,[orderNumber]);
+  return buildStoreOrderWhatsAppUrl(rows[0],items.rows,storeNumber);
 }
 function placed(order:any) {
   return {orderNumber:order.order_number,status:publicStatus(order.status),paymentMethod:publicPayment(order.payment_method),

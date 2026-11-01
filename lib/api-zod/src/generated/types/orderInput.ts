@@ -5,6 +5,7 @@
  * Voltura Center storefront, order tracking, and protected catalog management API
  * OpenAPI spec version: 0.1.0
  */
+import type { OrderInputPaymentMethod } from './orderInputPaymentMethod';
 import type { OrderLineInput } from './orderLineInput';
 
 export interface OrderInput {
@@ -13,6 +14,21 @@ export interface OrderInput {
      * @maxLength 36
      */
   requestId: string;
+  /**
+     * @minLength 2
+     * @maxLength 80
+     */
+  customerName: string;
+  /**
+     * @minLength 2
+     * @maxLength 60
+     */
+  region: string;
+  /**
+     * @minLength 5
+     * @maxLength 240
+     */
+  deliveryAddress: string;
   /** @minimum 0 */
   expectedTotalPrice: number;
   /**
@@ -20,6 +36,7 @@ export interface OrderInput {
      * @maxLength 24
      */
   phone: string;
+  paymentMethod: OrderInputPaymentMethod;
   /** @maxLength 500 */
   note?: string;
   /**

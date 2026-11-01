@@ -55,6 +55,7 @@ export * from './orderCreated';
 export * from './orderCreatedPaymentMethod';
 export * from './orderCreatedStatus';
 export * from './orderInput';
+export * from './orderInputPaymentMethod';
 export * from './orderLineInput';
 export * from './orderStatusUpdate';
 export * from './orderStatusUpdateStatus';

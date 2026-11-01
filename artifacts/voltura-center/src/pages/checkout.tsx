@@ -3,13 +3,13 @@ import { Link } from 'wouter';
 import { Check, Copy, Loader2, ShoppingCart } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { Shell, PageTitle } from '@/components/shell';
-import { useLang, money, WA_NUMBER, PAYMENT } from '@/lib/i18n';
+import { useLang, money, WA_LINK, PAYMENT } from '@/lib/i18n';
 import { useCart, useCartRefresh } from '@/lib/cart';
 import { placeOrder, orderErrorCode, type PaymentMethod, type PlacedOrder } from '@/lib/orders-api';
 import { toLocalPhone } from '@/lib/phone';
 import { btnGhost, btnPrimary, inputCls, useSeo } from '@/lib/util';
 
-type Form = { name: string; region: string; phone: string; payment: '' | PaymentMethod; note: string };
+type Form = { name: string; region: string; deliveryAddress: string; phone: string; payment: '' | PaymentMethod; note: string };
 type Errors = Partial<Record<keyof Form, string>>;
 
 function Field({ label, error, optional, children }: { label: string; error?: string; optional?: boolean; children: ReactNode }) {
@@ -28,7 +28,7 @@ export default function CheckoutPage() {
   const { lines, total, clear } = useCart();
   const cartQuery = useCartRefresh();
   const requestId = useRef(crypto.randomUUID());
-  const [form, setForm] = useState<Form>({ name: '', region: '', phone: '', payment: '', note: '' });
+  const [form, setForm] = useState<Form>({ name: '', region: '', deliveryAddress: '', phone: '', payment: '', note: '' });
   const [errors, setErrors] = useState<Errors>({});
   const [serverError, setServerError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,6 +46,7 @@ export default function CheckoutPage() {
     const e: Errors = {};
     if (form.name.trim().length < 2) e.name = t('أدخل اسمك الكامل.', 'Enter your full name.');
     if (form.region.trim().length < 2) e.region = t('أدخل المنطقة أو المدينة.', 'Enter your region or city.');
+    if (form.deliveryAddress.trim().length < 5) e.deliveryAddress = t('أدخل الشارع أو أقرب نقطة دالة.', 'Enter a street or nearby landmark.');
     if (!toLocalPhone(form.phone)) e.phone = t('أدخل رقم هاتف ليبي صحيحاً مثل 0912345678.', 'Enter a valid Libyan mobile number, e.g. 0912345678.');
     if (!form.payment) e.payment = t('اختر طريقة الدفع.', 'Choose a payment method.');
     if (form.note.length > 500) e.note = t('الملاحظات طويلة جداً (500 حرف كحد أقصى).', 'Notes are too long (500 characters maximum).');
@@ -75,6 +76,7 @@ export default function CheckoutPage() {
         requestId: requestId.current,
         customerName: form.name.trim(),
         region: form.region.trim(),
+        deliveryAddress: form.deliveryAddress.trim(),
         phone: toLocalPhone(form.phone)!,
         paymentMethod: form.payment,
         note: form.note.trim() || undefined,
@@ -84,6 +86,7 @@ export default function CheckoutPage() {
       try { localStorage.setItem('voltura-last-order', order.orderNumber); } catch { /* storage may be blocked */ }
       setPlaced(order);
       clear();
+      if (order.whatsappUrl) window.location.assign(order.whatsappUrl);
     } catch (err) {
       const code = orderErrorCode(err);
       setServerError(serverMessage(code));
@@ -97,7 +100,6 @@ export default function CheckoutPage() {
     const copy = async () => {
       try { await navigator.clipboard.writeText(placed.orderNumber); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* clipboard unavailable */ }
     };
-    const text = encodeURIComponent(t(`مرحباً، رقم تتبع طلبي: ${placed.orderNumber}`, `Hello, my order tracking ID: ${placed.orderNumber}`));
     return (
       <Shell>
         <div className="mx-auto max-w-lg px-4 pt-10" data-testid="state-order-placed">
@@ -118,7 +120,7 @@ export default function CheckoutPage() {
             <p className="text-xs text-background/60">{t('احتفظ بهذا الرقم لمتابعة حالة طلبك.', 'Keep this ID to follow your order status.')}</p>
             <div className="flex flex-col gap-2">
               <Link href={`/track?q=${placed.orderNumber}`} className={btnPrimary} data-testid="link-track-order">{t('تتبع الطلب', 'Track order')}</Link>
-              <a href={`https://wa.me/${WA_NUMBER}?text=${text}`} target="_blank" rel="noopener noreferrer" className={`${btnGhost} border-white/30 text-background hover:bg-white/10`}><FaWhatsapp size={17} /> {t('تواصل عبر واتساب', 'Message us on WhatsApp')}</a>
+              <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={`${btnGhost} border-white/30 text-background hover:bg-white/10`}><FaWhatsapp size={17} /> {t('تواصل عبر واتساب', 'Message us on WhatsApp')}</a>
               <Link href="/store" className="pt-1 text-sm text-background/70 underline">{t('متابعة التسوق', 'Continue shopping')}</Link>
             </div>
           </div>
@@ -155,6 +157,9 @@ export default function CheckoutPage() {
           </Field>
           <Field label={t('المنطقة / المدينة', 'Region / City')} error={errors.region}>
             <input className={inputCls} autoComplete="address-level2" value={form.region} onChange={set('region')} data-testid="input-region" />
+          </Field>
+          <Field label={t('عنوان التوصيل بالتفصيل', 'Delivery address details')} error={errors.deliveryAddress}>
+            <input className={inputCls} autoComplete="street-address" placeholder={t('الشارع، المبنى، أو أقرب نقطة دالة', 'Street, building, or nearby landmark')} value={form.deliveryAddress} onChange={set('deliveryAddress')} data-testid="input-delivery-address" />
           </Field>
           <Field label={t('رقم الهاتف', 'Phone number')} error={errors.phone}>
             <input className={inputCls} type="tel" inputMode="numeric" dir="ltr" autoComplete="tel" placeholder="09XXXXXXXX" value={form.phone} onChange={(e) => set('phone')({ target: { value: e.target.value.replace(/[^\d+٠-٩\s]/g, '') } })} data-testid="input-phone" />

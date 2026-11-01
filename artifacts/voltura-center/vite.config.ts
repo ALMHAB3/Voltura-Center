@@ -12,6 +12,7 @@ if (Number.isNaN(port) || port <= 0) {
 }
 
 const basePath = process.env.BASE_PATH ?? '/';
+const storeWhatsAppNumber = (process.env.STORE_WHATSAPP_NUMBER ?? '').replace(/\D/g, '');
 
 export default defineConfig({
   base: basePath,
@@ -19,6 +20,7 @@ export default defineConfig({
     {
       name: "voltura-canonical-domain",
       transformIndexHtml(html) {
+        html = html.replaceAll('__STORE_WHATSAPP_NUMBER__', storeWhatsAppNumber);
         const site = process.env.VITE_SITE_URL;
         if (!site) return html;
         const origin = new URL(site).origin;
@@ -50,6 +52,9 @@ export default defineConfig({
   },
   root: path.resolve(import.meta.dirname),
   envDir: path.resolve(import.meta.dirname, '../..'),
+  define: {
+    'import.meta.env.VITE_STORE_WHATSAPP_NUMBER': JSON.stringify(process.env.STORE_WHATSAPP_NUMBER ?? ''),
+  },
   build: {
     outDir: path.resolve(import.meta.dirname, 'dist/public'),
     emptyOutDir: true,
