@@ -395,6 +395,7 @@ export type OrderTrackingPaymentMethod = typeof OrderTrackingPaymentMethod[keyof
 export const OrderTrackingPaymentMethod = {
   cash_on_delivery: 'cash_on_delivery',
   bank_transfer: 'bank_transfer',
+  stripe: 'stripe',
 } as const;
 
 export interface TrackedOrderItem {
@@ -453,6 +454,7 @@ export type AdminOrderPaymentMethod = typeof AdminOrderPaymentMethod[keyof typeo
 export const AdminOrderPaymentMethod = {
   cash_on_delivery: 'cash_on_delivery',
   bank_transfer: 'bank_transfer',
+  stripe: 'stripe',
 } as const;
 
 export type AdminOrderStatus = typeof AdminOrderStatus[keyof typeof AdminOrderStatus];

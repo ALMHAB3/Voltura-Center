@@ -10,13 +10,15 @@ interface LangCtx {
 const Ctx = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() =>
-    localStorage.getItem('voltura-lang') === 'en' ? 'en' : 'ar',
-  );
+  const [lang, setLang] = useState<Lang>(() => {
+    try { return localStorage.getItem('voltura-lang') === 'en' ? 'en' : 'ar'; }
+    catch { return 'ar'; }
+  });
   useEffect(() => {
     document.documentElement.lang = lang;
     document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    localStorage.setItem('voltura-lang', lang);
+    try { localStorage.setItem('voltura-lang', lang); }
+    catch { /* Language switching still works when browser storage is unavailable. */ }
   }, [lang]);
   const value: LangCtx = {
     lang,
@@ -68,5 +70,6 @@ export const STATUS_HINT: Record<string, [string, string]> = {
 export const PAYMENT: Record<string, [string, string]> = {
   cash_on_delivery: ['الدفع عند الاستلام', 'Cash on delivery'],
   bank_transfer: ['تحويل مصرفي', 'Bank transfer'],
+  stripe: ['الدفع بالبطاقة', 'Card payment'],
 };
 export const FLOW = ['pending', 'approved', 'shipped', 'completed'];

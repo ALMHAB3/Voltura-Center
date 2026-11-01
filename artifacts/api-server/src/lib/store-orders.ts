@@ -38,11 +38,11 @@ export async function queryStoreOrders(filters:{status?:string;q?:string;limit:n
   return {items:orders.rows.map(o=>serializeOrder(o,items.filter(i=>String(i.order_id)===String(o.id)))),total:total.rows[0].total};
 }
 export async function trackStoreOrders(q:string,client:StoreClient=pool) {
-  const byId=/^VC-/i.test(q);
-  const phone=byId?null:normalizePhone(q);
-  if(!byId&&!phone) throw new StoreError("invalid_query","Enter a tracking ID or a valid Libyan phone.");
-  const rows=await client.query(`SELECT * FROM public.orders WHERE ${byId?"order_number=$1":"phone=$1"}
-    ORDER BY created_at DESC LIMIT 10`,[byId?q.toUpperCase():phone]);
+  const code=q.trim().toUpperCase();
+  if(!/^VC-[A-Z0-9-]{8,64}$/.test(code))
+    throw new StoreError("tracking_id_required","For privacy, use the tracking code from your order confirmation.");
+  const rows=await client.query(`SELECT * FROM public.orders WHERE order_number=$1
+    ORDER BY created_at DESC LIMIT 1`,[code]);
   const items=rows.rows.length?(await client.query("SELECT order_id,name_ar,quantity FROM public.order_items WHERE order_id=ANY($1::bigint[]) ORDER BY id",[rows.rows.map(o=>o.id)])).rows:[];
   return rows.rows.map(o=>({
     orderNumber:o.order_number,status:publicStatus(o.status),paymentMethod:publicPayment(o.payment_method),

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { useListProducts } from '@workspace/api-client-react';
+import { listProducts, getListProductsQueryKey } from '@workspace/api-client-react';
+import { useInfiniteQuery } from '@tanstack/react-query';
 import { Shell, PageTitle } from '@/components/shell';
 import { ProductGrid } from '@/components/product-card';
 import { FilterDrawer, activeCount, emptyFilters, toParams, type Filters } from '@/components/filter-drawer';
@@ -20,13 +21,21 @@ export default function StorePage() {
     categoryIds: initial.get('category') ? [initial.get('category') as string] : [],
   }));
   const [sort, setSort] = useState<SortKey>('featured');
-  const [limit, setLimit] = useState(12);
   const [open, setOpen] = useState(false);
 
-  const params = useMemo(() => toParams(filters, { q: dq, sort, limit }), [filters, dq, sort, limit]);
-  const list = useListProducts(params);
+  const params = useMemo(() => toParams(filters, { q: dq, sort, limit:12 }), [filters, dq, sort]);
+  const list = useInfiniteQuery({
+    queryKey:[...getListProductsQueryKey(params),'infinite'],
+    initialPageParam:0,
+    queryFn:({pageParam,signal})=>listProducts({...params,limit:12,offset:pageParam},{signal}),
+    getNextPageParam:(page,pages)=>{
+      const loaded=pages.reduce((count,p)=>count+p.items.length,0);
+      return page.items.length>0&&loaded<page.total?loaded:undefined;
+    },
+  });
+  const items=list.data?.pages.flatMap(page=>page.items)??[];
   const n = activeCount(filters);
-  const total = list.data?.total ?? 0;
+  const total = list.data?.pages.at(-1)?.total ?? 0;
 
   return (
     <Shell>
@@ -40,7 +49,6 @@ export default function StorePage() {
               value={q}
               onChange={(e) => {
                 setQ(e.target.value);
-                setLimit(12);
               }}
               placeholder={t('ابحث عن سماعة، ماوس...', 'Search headset, mouse...')}
               className={`${inputCls} ps-10`}
@@ -70,19 +78,20 @@ export default function StorePage() {
           </select>
         </div>
         <ProductGrid
-          items={list.data?.items}
+          items={items}
           isLoading={list.isLoading}
-          isError={list.isError}
+          isError={list.isError&&!items.length}
           refetch={list.refetch}
           onReset={() => {
             setFilters(emptyFilters);
             setQ('');
           }}
         />
-        {list.data && list.data.items.length < total && (
+        {list.isFetchNextPageError&&<p role="alert" className="mt-4 text-center text-sm text-destructive">{t('تعذر تحميل المزيد. حاول مرة أخرى.', 'Could not load more products. Please try again.')}</p>}
+        {list.hasNextPage && (
           <div className="mt-8 flex justify-center">
-            <button onClick={() => setLimit((l) => l + 12)} className={btnDark} data-testid="button-load-more">
-              {t('عرض المزيد', 'Load more')}
+            <button disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()} className={btnDark} data-testid="button-load-more">
+              {list.isFetchingNextPage?t('جارٍ التحميل...', 'Loading...'):t('عرض المزيد', 'Load more')}
             </button>
           </div>
         )}
@@ -94,7 +103,6 @@ export default function StorePage() {
         q={dq}
         onApply={(f) => {
           setFilters(f);
-          setLimit(12);
         }}
       />
     </Shell>

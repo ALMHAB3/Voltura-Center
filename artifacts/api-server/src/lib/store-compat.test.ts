@@ -37,6 +37,14 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       const matches=await storeProducts({productIds:[product.id],limit:10,offset:0,inStock:true,trending:true},client);
       assert.equal(matches.items.length,1);
     });
+    await t.test("price filters include variants with a computed LYD price",async()=>{
+      const changed=await client.query("UPDATE public.product_variants SET price_lyd=NULL WHERE product_id=$1 RETURNING price_lyd",[product.id]);
+      assert.equal(changed.rows[0].price_lyd,null);
+      const matches=await storeProducts({productIds:[product.id],minPrice:price,maxPrice:price,limit:10,offset:0},client);
+      assert.equal(matches.items.length,1);
+      assert.equal(matches.items[0].price,price);
+      await client.query("UPDATE public.product_variants SET price_lyd=$2 WHERE product_id=$1",[product.id,price]);
+    });
     await t.test("admin image edits preserve gallery records and avoid duplicates",async()=>{
       const image="https://example.invalid/migration-primary.jpg";
       await saveProduct(product.id,{imageUrl:image},client);
@@ -75,9 +83,17 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
     await t.test("tracking and admin order APIs match their generated contracts",async()=>{
       const tracked=await trackStoreOrders(placed.orderNumber,client);
       assert.equal(TrackOrdersResponse.parse(tracked).length,1);
-      assert.equal((await trackStoreOrders(request.phone,client)).length,1);
+      await assert.rejects(trackStoreOrders(request.phone,client),{code:"tracking_id_required"});
       const adminOrders=await queryStoreOrders({q:placed.orderNumber,limit:10,offset:0},client);
       assert.equal(ListAdminOrdersResponse.parse(adminOrders).items.length,1);
+    });
+    await t.test("existing card-payment orders can be tracked and listed safely",async()=>{
+      await client.query("UPDATE public.orders SET payment_method='stripe' WHERE order_number=$1",[placed.orderNumber]);
+      const tracked=TrackOrdersResponse.parse(await trackStoreOrders(placed.orderNumber,client));
+      assert.equal(tracked[0].paymentMethod,"stripe");
+      const listed=ListAdminOrdersResponse.parse(await queryStoreOrders({q:placed.orderNumber,limit:10,offset:0},client));
+      assert.equal(listed.items[0].paymentMethod,"stripe");
+      await client.query("UPDATE public.orders SET payment_method='cod' WHERE order_number=$1",[placed.orderNumber]);
     });
     await t.test("idempotent retries do not charge stock twice or accept changed requests",async()=>{
       assert.deepEqual(await placeStoreOrder(request,client),placed);

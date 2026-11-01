@@ -42,6 +42,19 @@ if (process.env.STATIC_DIR) {
   app.get("/{*splat}", (_req, res) => { res.sendFile(path.join(staticDir, "index.html")); });
 }
 app.use((err: unknown, req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  if (res.headersSent) {
+    _next(err);
+    return;
+  }
+  const type = typeof err === "object" && err !== null && "type" in err ? String(err.type) : "";
+  if (type === "entity.parse.failed") {
+    res.status(400).json({ code: "invalid_json", error: "The request body must contain valid JSON." });
+    return;
+  }
+  if (type === "entity.too.large") {
+    res.status(413).json({ code: "payload_too_large", error: "The request body is too large." });
+    return;
+  }
   if (err instanceof StoreError) {
     res.status(err.status).json({ code: err.code, error: err.message });
     return;

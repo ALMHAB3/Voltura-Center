@@ -13,6 +13,7 @@ import {
 import { Gate } from '@/components/admin/admin-gate';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { OrdersPanel } from '@/components/admin/orders-panel';
+import { getProductUpdates } from '@/lib/product-updates';
 import { useLang, money, img } from '@/lib/i18n';
 import { btnDark, btnGhost, btnPrimary, inputCls, invalidateAll, useDebounced } from '@/lib/util';
 
@@ -263,7 +264,11 @@ export function AdminProductsPage() {
       imageUrl: url || null, trending: f.trending, featured: f.featured, tags: f.tags,
     };
     if (editing === 'new') create.mutate({ data }, cbs);
-    else if (editing) update.mutate({ id: editing.id, data }, cbs);
+    else if (editing) {
+      const changes=getProductUpdates(editing,data);
+      if(!Object.keys(changes).length) { setEditing(null); return; }
+      update.mutate({ id: editing.id, data:changes }, cbs);
+    }
   };
   const s = (k: keyof PForm) => (e: { target: { value: string } }) => setF((x) => ({ ...x, [k]: e.target.value }));
   const items = q.data?.items ?? [];

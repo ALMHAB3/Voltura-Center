@@ -11,7 +11,7 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
     } catch {}
     await new Promise(resolve=>setTimeout(resolve,500));
   }
-  expect(health.status()).toBe(200);
+  expect(health?.status()).toBe(200);
   const products=await request.get("/api/products?limit=1");
   expect(products.status()).toBe(200);
   expect((await products.json()).items).toBeInstanceOf(Array);
@@ -22,7 +22,13 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
   }
   expect((await request.get("/api/admin/summary")).status()).toBe(401);
   expect((await request.post("/api/orders",{data:{}})).status()).toBe(400);
+  const malformed=await request.post("/api/orders",{data:"{",headers:{"Content-Type":"application/json"}});
+  expect(malformed.status()).toBe(400);
+  expect((await malformed.json()).code).toBe("invalid_json");
   expect((await request.get("/api/products/not-a-valid-id")).status()).toBe(400);
+  const privateLookup=await request.get("/api/orders/track?q=0912345678");
+  expect(privateLookup.status()).toBe(400);
+  expect((await privateLookup.json()).code).toBe("tracking_id_required");
 
   await page.goto("/");
   await expect(page.getByTestId("link-logo").first()).toBeVisible();

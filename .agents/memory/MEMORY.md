@@ -1,2 +1,3 @@
 - [External database connectivity](external-database-connectivity.md) — distinguish IPv6-only direct Supabase endpoints from unavailable databases.
 - [Imported database scope](imported-database-scope.md) — user confirmed the connected external database is the one used by the Vercel app.
+- [Public tracking privacy](public-tracking-privacy.md) — private codes protect guest order details; phone-only history was intentionally removed.

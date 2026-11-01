@@ -3,6 +3,7 @@ import { TrackOrdersResponse } from '@workspace/api-zod';
 
 export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned';
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer';
+export type RecordedPaymentMethod = PaymentMethod | 'stripe';
 
 export interface NewOrder {
   requestId: string;
@@ -16,11 +17,11 @@ export interface NewOrder {
 }
 export interface PlacedOrder { orderNumber: string; status: OrderStatus; paymentMethod: PaymentMethod; totalPrice: number; createdAt: string }
 export interface TrackedOrder {
-  orderNumber: string; status: OrderStatus; paymentMethod: PaymentMethod; totalPrice: number;
+  orderNumber: string; status: OrderStatus; paymentMethod: RecordedPaymentMethod; totalPrice: number;
   createdAt: string; updatedAt: string; items: { productName: string; quantity: number }[];
 }
 export interface AdminOrder {
-  id: string; orderNumber: string; customerName: string; phone: string; region: string; paymentMethod: PaymentMethod;
+  id: string; orderNumber: string; customerName: string; phone: string; region: string; paymentMethod: RecordedPaymentMethod;
   note: string | null; status: OrderStatus; totalPrice: number; createdAt: string; updatedAt: string;
   items: { id: string; productId: string | null; productName: string; unitPrice: number; quantity: number }[];
 }
@@ -31,7 +32,11 @@ export async function trackOrders(q: string): Promise<TrackedOrder[]> {
   const payload=await customFetch<unknown>(`/api/orders/track?q=${encodeURIComponent(q)}`);
   const parsed=TrackOrdersResponse.safeParse(payload);
   if(!parsed.success) throw new TypeError('The order tracking response was invalid.');
-  return parsed.data as unknown as TrackedOrder[];
+  return parsed.data.map(order=>({
+    ...order,
+    createdAt:order.createdAt.toISOString(),
+    updatedAt:order.updatedAt.toISOString(),
+  }));
 }
 export const fetchAdminOrders = (status: string, q: string) => {
   const params = new URLSearchParams({ limit: '100' });

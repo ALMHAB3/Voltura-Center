@@ -315,7 +315,7 @@ paths:
     get:
       operationId: trackOrders
       tags: [orders]
-      summary: Find recent orders by tracking number or phone number
+      summary: Find an order by its private tracking code
       parameters:
         - name: q
           in: query
@@ -1201,7 +1201,7 @@ components:
       properties:
         orderNumber: { type: string }
         status: { type: string, enum: [pending, approved, shipped, completed, returned] }
-        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer] }
+        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer, stripe] }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
@@ -1275,7 +1275,7 @@ components:
         customerName: { type: string }
         phone: { type: string }
         region: { type: string }
-        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer] }
+        paymentMethod: { type: string, enum: [cash_on_delivery, bank_transfer, stripe] }
         note: { type: ["string", "null"] }
         status: { type: string, enum: [pending, approved, shipped, completed, returned] }
         totalPrice: { type: number }

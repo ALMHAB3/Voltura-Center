@@ -7,11 +7,12 @@ type ProductMeta = { trending?: boolean; tags?: string[]; imageHidden?: boolean 
 export type StoreTag = { id: string; nameArabic: string; nameEnglish: string; slug: string; tagGroup: string };
 export const listTags = (client?: StoreClient) => setting<StoreTag[]>("tags", [], client);
 
+const priceExpression="coalesce(v.price_lyd,public.usd_cents_to_lyd(v.price_usd_cents,public.fx_rate(),public.price_step()))";
 const selection = `p.id::text AS id,p.name_ar AS "nameArabic",p.name_en AS "nameEnglish",
   p.description_ar AS "descriptionArabic",p.description_en AS "descriptionEnglish",p.slug,
   v.sku,p.category_id::text AS "categoryId",p.brand_id::text AS "brandId",
   c.name_ar AS "categoryNameArabic",c.name_en AS "categoryNameEnglish",b.name AS "brandName",
-  coalesce(v.price_lyd,public.usd_cents_to_lyd(v.price_usd_cents,public.fx_rate(),public.price_step())) AS price,
+  ${priceExpression} AS price,
   CASE WHEN p.release_status='coming_soon' THEN 0 ELSE greatest(v.stock-v.reserved,0) END AS stock,p.is_featured AS featured,
   coalesce((m.value->>'trending')::boolean,false) AS trending,
   coalesce(m.value->'tags','[]'::jsonb) AS tags,
@@ -44,8 +45,8 @@ export async function storeProducts(filters: ProductFilters, client: StoreClient
   if (filters.tags?.length) conditions.push(`coalesce(m.value->'tags','[]'::jsonb) ?| ${bind(filters.tags)}::text[]`);
   if (filters.inStock) conditions.push("v.stock-v.reserved>0 AND p.release_status<>'coming_soon'");
   if (filters.trending) conditions.push("coalesce((m.value->>'trending')::boolean,false)");
-  if (filters.minPrice !== undefined) conditions.push(`v.price_lyd>=${bind(filters.minPrice)}`);
-  if (filters.maxPrice !== undefined) conditions.push(`v.price_lyd<=${bind(filters.maxPrice)}`);
+  if (filters.minPrice !== undefined) conditions.push(`${priceExpression}>=${bind(filters.minPrice)}`);
+  if (filters.maxPrice !== undefined) conditions.push(`${priceExpression}<=${bind(filters.maxPrice)}`);
   const where = `WHERE ${conditions.join(" AND ")}`;
   const order = filters.sort === "price-asc" ? "price ASC" : filters.sort === "price-desc" ? "price DESC" :
     filters.sort === "newest" ? 'p.created_at DESC' : 'p.is_featured DESC,trending DESC,p.created_at DESC';

@@ -103,7 +103,7 @@ export const ConfirmOrderReceiptResponse = zod.object({
   "customerName": zod.string(),
   "phone": zod.string(),
   "region": zod.string(),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "totalPrice": zod.number(),
@@ -181,7 +181,7 @@ export const ListCustomerOrdersResponseItem = zod.object({
   "customerName": zod.string(),
   "phone": zod.string(),
   "region": zod.string(),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "totalPrice": zod.number(),
@@ -415,7 +415,7 @@ export const CreateOrderResponse = zod.object({
 
 
 /**
- * @summary Find recent orders by tracking number or phone number
+ * @summary Find an order by its private tracking code
  */
 export const trackOrdersQueryQMax = 80;
 
@@ -431,7 +431,7 @@ export const TrackOrdersQueryParams = zod.object({
 export const TrackOrdersResponseItem = zod.object({
   "orderNumber": zod.string(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -524,7 +524,7 @@ export const GetAdminSummaryResponse = zod.object({
   "customerName": zod.string(),
   "phone": zod.string(),
   "region": zod.string(),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "totalPrice": zod.number(),
@@ -966,7 +966,7 @@ export const ListAdminOrdersResponse = zod.object({
   "customerName": zod.string(),
   "phone": zod.string(),
   "region": zod.string(),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "totalPrice": zod.number(),
@@ -1001,7 +1001,7 @@ export const UpdateOrderStatusResponse = zod.object({
   "customerName": zod.string(),
   "phone": zod.string(),
   "region": zod.string(),
-  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer']),
+  "paymentMethod": zod.enum(['cash_on_delivery', 'bank_transfer', 'stripe']),
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned']),
   "totalPrice": zod.number(),

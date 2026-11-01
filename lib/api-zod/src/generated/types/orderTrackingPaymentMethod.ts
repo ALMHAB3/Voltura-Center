@@ -12,4 +12,5 @@ export type OrderTrackingPaymentMethod = typeof OrderTrackingPaymentMethod[keyof
 export const OrderTrackingPaymentMethod = {
   cash_on_delivery: 'cash_on_delivery',
   bank_transfer: 'bank_transfer',
+  stripe: 'stripe',
 } as const;

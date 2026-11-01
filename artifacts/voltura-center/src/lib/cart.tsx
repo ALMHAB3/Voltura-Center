@@ -35,7 +35,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
     }
   });
   useEffect(() => {
-    localStorage.setItem(KEY, JSON.stringify(lines));
+    try { localStorage.setItem(KEY, JSON.stringify(lines)); }
+    catch { /* Keep the current cart usable if persistence is blocked or full. */ }
   }, [lines]);
   const syncProducts = useCallback((products: Product[]) => {
     setLines((current) => {
