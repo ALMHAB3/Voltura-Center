@@ -1,0 +1,82 @@
+[
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000001",
+    "position": 1,
+    "filepath": "src/pages/slides/VolturaCenter.tsx",
+    "title": "Voltura Center",
+    "description": "Level up your desk. Gaming gear and desk setups, with shopping in Arabic and English.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000002",
+    "position": 2,
+    "filepath": "src/pages/slides/LocalFirst.tsx",
+    "title": "A local-first shopping experience",
+    "description": "Gaming gear, product discovery, checkout, and Libyan dinar pricing.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000003",
+    "position": 3,
+    "filepath": "src/pages/slides/ArabicEnglish.tsx",
+    "title": "Arabic and English",
+    "description": "Bilingual shopping with right-to-left Arabic layout and local currency.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000004",
+    "position": 4,
+    "filepath": "src/pages/slides/StorefrontToolkit.tsx",
+    "title": "A focused storefront toolkit",
+    "description": "Categories, catalog search and filters, product details, and cart.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000005",
+    "position": 5,
+    "filepath": "src/pages/slides/BrowseCompare.tsx",
+    "title": "Browse, compare, choose",
+    "description": "The product discovery journey from featured products to a persistent cart.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000006",
+    "position": 6,
+    "filepath": "src/pages/slides/GuestCheckout.tsx",
+    "title": "Guest checkout and local payment",
+    "description": "Account-free checkout with cash-on-delivery or bank-transfer payment.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000007",
+    "position": 7,
+    "filepath": "src/pages/slides/OrderTracking.tsx",
+    "title": "Order tracking",
+    "description": "Track by ID or phone and follow order status without signing in.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000008",
+    "position": 8,
+    "filepath": "src/pages/slides/StoreOperations.tsx",
+    "title": "Store operations",
+    "description": "Admin product, taxonomy, and order tools protected by Supabase sign-in.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000009",
+    "position": 9,
+    "filepath": "src/pages/slides/SharedServices.tsx",
+    "title": "Shared API and existing services",
+    "description": "How Voltura Center uses its shared API, existing database, and Supabase services.",
+    "speakerNotes": ""
+  },
+  {
+    "id": "b63fb58c-1f4f-4c3e-9d21-000000000010",
+    "position": 10,
+    "filepath": "src/pages/slides/DemoJourney.tsx",
+    "title": "A complete demo journey",
+    "description": "Browse through product details, cart, checkout, and order tracking.",
+    "speakerNotes": ""
+  }
+]
