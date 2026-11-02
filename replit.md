@@ -31,7 +31,7 @@ The existing database uses numeric product/variant IDs and USD-based variant pri
 
 Do not run `drizzle-kit push`, `push-force`, or the imported schema-reset instructions against this database: declarations retained from the import are not a complete model of the existing external schema.
 
-Guest checkout creates an internal, non-login customer record to satisfy the database's required order ownership. It does not require customers to register. Order snapshots, stock movements, reservations, and status guards remain intact. The existing database permits refunds only after delivery, so the admin return action appears on delivered orders.
+Guest checkout creates an internal, non-login customer record to satisfy the database's required order ownership. It does not require customers to register. Order snapshots, stock movements, reservations, and status guards remain intact. Failed deliveries stay with the courier until the admin confirms the package returned to the store; that path uses the approved `shipped → refunded` transition and idempotent restocking. Received orders are completed.
 
 Existing admin ownership configuration uses `ADMIN_EMAILS`, which must contain exactly one owner email; delegated administration is governed by the existing access checks. Never bypass these checks for testing.
 
