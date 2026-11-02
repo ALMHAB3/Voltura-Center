@@ -1,0 +1,24 @@
+kind = "mobile"
+previewPath = "/voltura-mobile/"
+title = "Voltura Center Mobile"
+description = "A bilingual native shopping companion for Voltura Center. Browse gaming electronics, manage a persistent cart, place guest orders, and track delivery using the existing store API."
+version = "1.0.0"
+id = "artifacts/voltura-mobile"
+router = "expo-domain"
+
+[[services]]
+name = "expo"
+ensurePreviewReachable = "/status"
+paths = [ "/voltura-mobile/" ]
+localPort = 23791
+
+[services.development]
+run = "pnpm --filter @workspace/voltura-mobile run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voltura-mobile", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/voltura-mobile", "run", "serve" ]
+
+[services.env]
+PORT = "23791"
+BASE_PATH = "/voltura-mobile/"
