@@ -1,0 +1,102 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Readex+Pro:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+:root {
+  --ink: #111530;
+  --lime: #c1fa05;
+  --ember: #ff6b3d;
+  --sand: #e8e4d4;
+  --slate: #74788b;
+  --display: 'Readex Pro', 'IBM Plex Sans Arabic', sans-serif;
+  --body: 'IBM Plex Sans Arabic', 'Readex Pro', sans-serif;
+  --mono: 'JetBrains Mono', monospace;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg-light: var(--ink);
+  --font-display: var(--display);
+  --font-body: var(--body);
+  --font-mono: var(--mono);
+}
+
+* { box-sizing: border-box; }
+html, body, #root { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+body {
+  color: var(--sand);
+  background: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+}
+
+.film {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--ink);
+  isolation: isolate;
+}
+.film-grain::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+  opacity: .09;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+.eyebrow {
+  font: 700 1.7vmin/1.2 var(--mono);
+  letter-spacing: .15em;
+  text-transform: uppercase;
+}
+.copy-ar {
+  font-family: var(--body);
+  font-weight: 600;
+}
+.outline-text {
+  color: transparent !important;
+  -webkit-text-stroke: .16vmin var(--outline-color, var(--lime));
+}
+.hairline { height: 1px; background: rgba(232,228,212,.23); }
+.film-photo {
+  position: absolute;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2.2vmin 4vmin rgba(0,0,0,.42));
+}
+.frame-corner {
+  position: absolute;
+  width: 4.2vmin;
+  height: 4.2vmin;
+  border-color: var(--lime);
+}
+.frame-corner--tl { top: 6%; left: 6%; border-top: .3vmin solid; border-left: .3vmin solid; }
+.frame-corner--br { right: 6%; bottom: 7%; border-right: .3vmin solid; border-bottom: .3vmin solid; }
+
+.video-media-frame { box-sizing: border-box; height: 100%; min-height: 0; min-width: 0; overflow: hidden; width: 100%; }
+.video-media-frame > :is(img, video) { display: block; height: 100%; object-fit: cover; object-position: center; width: 100%; }
+.video-media-frame[data-media-fit='contain'] > :is(img, video) { object-fit: contain; }
+
+.control-sensor { position:absolute; left:0; right:0; bottom:0; height:26%; z-index:80; display:flex; flex-direction:column; justify-content:flex-end; }
+.film-controls {
+  display:flex; align-items:center; gap:1.1vmin; padding:1.1vmin 2vmin;
+  color:#e8e4d4; background:rgba(17,21,48,.88); border-top:1px solid rgba(232,228,212,.14);
+  backdrop-filter:blur(14px); transition:transform .2s ease, opacity .2s ease;
+}
+.film-controls.is-hidden { transform:translateY(100%); opacity:0; pointer-events:none; }
+.film-controls button {
+  border:0; color:inherit; background:transparent; font:500 1.3vmin var(--mono);
+  padding:.75vmin 1vmin; cursor:pointer;
+}
+.film-controls button:hover { color:var(--lime); }
+.control-progress { flex:1; display:flex; gap:.35vmin; min-width:16%; }
+.control-progress button { height:.75vmin; min-height:6px; flex:1; padding:0; background:rgba(232,228,212,.22); position:relative; overflow:hidden; }
+.control-progress i { display:block; height:100%; width:0; background:var(--lime); }
+.control-label { white-space:nowrap; color:rgba(232,228,212,.72); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}

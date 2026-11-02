@@ -1,0 +1,29 @@
+kind = "video"
+videoAspectRatio = "16:9"
+previewPath = "/voltura-promo-film/"
+title = "Voltura Center Promo Film"
+description = "A short animated showcase of Voltura Center’s bilingual gaming and electronics storefront, guest checkout, delivery across Libya, and order tracking."
+version = "1.0.0"
+id = "artifacts/voltura-promo-film"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/voltura-promo-film/" ]
+localPort = 23806
+
+[services.development]
+run = "pnpm --filter @workspace/voltura-promo-film run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voltura-promo-film", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/voltura-promo-film/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23806"
+BASE_PATH = "/voltura-promo-film/"
