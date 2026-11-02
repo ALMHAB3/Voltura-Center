@@ -55,3 +55,9 @@ Thumbs.db
 .local/
 /.migration-backup/
 /generated-artifacts/
+
+# Keep workspace metadata local; it should not be published to GitHub.
+/.replit
+/.replitignore
+/replit.md
+**/.replit-artifact/

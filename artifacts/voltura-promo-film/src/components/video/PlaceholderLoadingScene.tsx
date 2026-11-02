@@ -3,7 +3,7 @@
 import { useVideoPlaceholder } from '@/lib/video';
 import { motion } from 'framer-motion';
 
-export function ReplitLoadingScene() {
+export function PlaceholderLoadingScene() {
   // Keeps the workspace control bar hidden until real scenes exist. Do not
   // copy this call into real scenes.
   useVideoPlaceholder();
@@ -33,7 +33,7 @@ export function ReplitLoadingScene() {
             ease: 'easeInOut',
           }}
         >
-          <ReplitLogo size={120} />
+          <LoadingMark size={120} />
         </motion.div>
 
         <motion.div
@@ -58,7 +58,7 @@ export function ReplitLoadingScene() {
   );
 }
 
-function ReplitLogo({
+function LoadingMark({
   size = 64,
   className = '',
 }: {
@@ -113,4 +113,4 @@ function LoadingDots() {
   );
 }
 
-export default ReplitLoadingScene;
+export default PlaceholderLoadingScene;
