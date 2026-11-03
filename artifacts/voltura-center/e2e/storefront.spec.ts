@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("public navigation, language, empty catalog/cart, tracking, and protected admin",async({page,request},info)=>{
+test("public navigation, Arabic-only menu, cart, tracking, and protected admin",async({page,request},info)=>{
   const failures:string[]=[];
   page.on("pageerror",error=>failures.push(error.message));
   let health: Awaited<ReturnType<typeof request.get>> | undefined;
@@ -41,9 +41,9 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
   await expect(page.locator("html")).toHaveAttribute("dir","rtl");
   await page.screenshot({path:`../../generated-artifacts/playwright/${info.project.name}-home.jpg`});
   await page.getByTestId("button-menu").click();
-  await expect(page.getByTestId("button-lang-en")).toBeVisible();
-  await page.getByTestId("button-lang-en").click();
-  await expect(page.locator("html")).toHaveAttribute("dir","ltr");
+  await expect(page.getByTestId("link-menu-store")).toBeVisible();
+  await expect(page.getByTestId("link-menu-track")).toBeVisible();
+  await expect(page.getByTestId("switch-language")).toHaveCount(0);
   await page.getByTestId("button-menu-close").click();
 
   await page.goto("/store");
@@ -52,9 +52,9 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
   await expect(page.locator("body")).not.toContainText("Something went wrong");
   await page.screenshot({path:`../../generated-artifacts/playwright/${info.project.name}-store.jpg`});
   await page.goto("/cart");
-  await expect(page.locator("body")).toContainText(/empty/i);
+  await expect(page.getByTestId("state-empty-cart")).toBeVisible();
   await page.goto("/checkout");
-  await expect(page.locator("body")).toContainText(/empty/i);
+  await expect(page.getByTestId("state-empty-checkout")).toBeVisible();
   await page.goto("/track");
   await expect(page.locator("input").first()).toBeVisible();
   await page.locator("input").first().fill("VC-MIGRATION-NOT-FOUND");
@@ -66,31 +66,49 @@ test("public navigation, language, empty catalog/cart, tracking, and protected a
   expect(failures).toEqual([]);
 });
 
-test("product quantity can decrease back to zero",async({page,request})=>{
+test("product quantity can decrease back to zero",async({page,request},info)=>{
   const response=await request.get("/api/products?limit=10&inStock=true");
   expect(response.status()).toBe(200);
   const product=(await response.json()).items[0];
   test.skip(!product,"No in-stock product is available for the quantity control test.");
 
   await page.goto(`/product/${product.id}`);
-  await expect(page.getByTestId("text-qty")).toHaveText("0");
-  await page.getByTestId("button-qty-plus").click();
-  await expect(page.getByTestId("text-qty")).toHaveText("1");
+  const mobile=info.project.name==="mobile";
+  const quantity=page.getByTestId(mobile?"text-qty-mobile":"text-qty");
+  const plus=page.getByTestId(mobile?"button-qty-plus-mobile":"button-qty-plus");
+  const minus=page.getByTestId(mobile?"button-qty-minus-mobile":"button-qty-minus");
+  const addToCart=page.getByTestId(mobile?"button-add-to-cart-mobile":"button-add-to-cart");
+  await expect(quantity).toHaveText("0");
+  await plus.click();
+  await expect(quantity).toHaveText("1");
   await expect.poll(async()=>page.evaluate(()=>{
     const lines=JSON.parse(localStorage.getItem("voltura-cart")||"[]");
     return lines.find((line:{productId:string})=>line.productId===location.pathname.split("/").pop())?.quantity??0;
   })).toBe(1);
-  await page.getByTestId("button-qty-minus").click();
-  await expect(page.getByTestId("text-qty")).toHaveText("0");
-  await expect(page.getByTestId("button-qty-minus")).toBeDisabled();
+  await minus.click();
+  await expect(quantity).toHaveText("0");
+  await expect(minus).toBeDisabled();
   await expect.poll(async()=>page.evaluate(()=>{
     const lines=JSON.parse(localStorage.getItem("voltura-cart")||"[]");
     return lines.some((line:{productId:string})=>line.productId===location.pathname.split("/").pop());
   })).toBe(false);
-  await expect(page.getByTestId("button-add-to-cart")).toBeEnabled();
-  await expect(page.getByTestId("button-buy-now")).toBeDisabled();
-  await page.getByTestId("button-add-to-cart").click();
-  await expect(page.getByTestId("text-qty")).toHaveText("1");
-  await page.getByTestId("button-add-to-cart").click();
+  await expect(addToCart).toBeEnabled();
+  if(!mobile) await expect(page.getByTestId("button-buy-now")).toBeDisabled();
+  await addToCart.click();
+  await expect(quantity).toHaveText("1");
+  await addToCart.click();
   await expect(page.getByTestId(`row-cart-${product.id}`)).toBeVisible();
+});
+
+test("customer product details show availability without revealing stock quantity",async({page,request})=>{
+  const response=await request.get("/api/products?limit=20&inStock=true");
+  expect(response.status()).toBe(200);
+  const products=(await response.json()).items as Array<{id:string;stock:number}>;
+  const product=products.find(item=>item.stock>0&&item.stock<=5);
+  test.skip(!product,"No low-stock product is available for the privacy check.");
+
+  await page.goto(`/product/${product!.id}`);
+  await expect(page.getByTestId("text-stock")).toHaveText("متوفر");
+  await expect(page.getByTestId("text-stock")).not.toContainText(/\d/);
+  await expect(page.locator("body")).not.toContainText(`باقي ${product!.stock}`);
 });

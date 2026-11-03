@@ -36,7 +36,7 @@ export default function CartPage() {
                         <span className="text-sm font-semibold leading-snug">{lang === 'ar' ? l.nameArabic : l.nameEnglish}</span>
                         <button onClick={() => remove(l.productId)} aria-label={t('حذف', 'Remove')} className="h-8 w-8 shrink-0 cursor-pointer text-muted-foreground hover:text-destructive" data-testid={`button-remove-${l.productId}`}><Trash2 size={17} /></button>
                       </div>
-                      {l.quantity > l.stock && <p className="text-xs text-destructive">{t(`المتوفر: ${l.stock} — عدّل الكمية أو احذف المنتج`, `Available: ${l.stock} — adjust quantity or remove item`)}</p>}
+                      {l.quantity > l.stock && <p className="text-xs text-destructive">{t('الكمية المطلوبة غير متوفرة. عدّل الكمية أو احذف المنتج.', 'The requested quantity is unavailable. Adjust the quantity or remove the item.')}</p>}
                       <div className="flex items-center justify-between">
                         <div className="flex h-9 items-center rounded-full border border-input">
                           <button onClick={() => setQty(l.productId, l.quantity - 1)} className="flex h-9 w-9 cursor-pointer items-center justify-center" aria-label="-" data-testid={`button-dec-${l.productId}`}><Minus size={14} /></button>

@@ -1,13 +1,14 @@
 ---
-name: Storefront redesign boundaries
-description: User-stated constraints for the Voltura storefront redesign.
+name: Storefront visual and stock-display boundaries
+description: User-stated visual scope and customer stock-quantity privacy for the Voltura storefront.
 ---
 
-- Add a moving promotional/announcement ticker that the admin can manage.
 - Exclude account registration and gift-related features from the reference-inspired storefront.
 - Keep the customer-facing storefront Arabic-only; retain English product model names when they are catalog data.
 - Keep the right-side hamburger menu with store and order-tracking links; do not show a fixed bottom navigation bar.
+- Restore the previous storefront look; retain product detail presentation, discount percentages, the product catalog, and filters.
+- Never show shoppers the exact stock quantity; keep inventory counts available to store staff and for purchase validation.
 
-**Why:** The user wants the website interface in Arabic only and explicitly prefers the existing right-side menu over a bottom navigation bar; registration and gifts remain excluded.
+**Why:** The user asked to restore the storefront's previous appearance while keeping product details, discounts, catalog filtering, and Arabic-only customer UI, and to hide stock counts from shoppers.
 
-**How to apply:** Keep the hamburger menu and its store/tracking links, omit fixed bottom navigation, keep the customer-facing UI and admin-managed ticker inputs in Arabic, and preserve catalog model names as entered. Do not add registration or gift features.
+**How to apply:** Use the earlier dark-and-lime storefront style for general pages. Keep the hamburger menu and store/tracking links, omit fixed bottom navigation, retain product/detail and filter improvements, and show only availability (not counts) to shoppers. Do not add registration or gift features.

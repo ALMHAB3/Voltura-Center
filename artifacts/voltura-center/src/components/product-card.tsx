@@ -47,11 +47,6 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
           {p.discountPercent > 0 && <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-white">-{p.discountPercent}%</span>}
           {p.trending && !p.discountPercent && <span className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-white"><Flame size={11} /> رائج</span>}
           {out && <span className="rounded-full bg-background px-2.5 py-1 text-[10px] font-bold">{t('نفد', 'Sold out')}</span>}
-          {!out && p.stock <= 5 && (
-            <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground">
-              {t(`باقي ${p.stock}`, `${p.stock} left`)}
-            </span>
-          )}
         </div>
       </Link>
       <div className="flex flex-1 flex-col gap-2 p-3">

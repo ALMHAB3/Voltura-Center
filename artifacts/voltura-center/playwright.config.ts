@@ -7,7 +7,7 @@ export default defineConfig({
   reporter: "list",
   workers: 1,
   use: {
-    baseURL: process.env.TEST_BASE_URL || "http://localhost:80",
+    baseURL: process.env.TEST_BASE_URL || process.env.VOLTURA_E2E_TEST_BASE_URL || "http://localhost:80",
     headless: true,
     launchOptions: {
       ...(existsSync("/repl/tools/bin/chromium") ? { executablePath: "/repl/tools/bin/chromium" } : {}),

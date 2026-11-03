@@ -80,17 +80,17 @@
   --elevate-1: rgba(0, 0, 0, 0.03);
   --elevate-2: rgba(0, 0, 0, 0.08);
 
-  --background: 40 24% 95%;
+  --background: 42 38% 94%;
 
-  --foreground: 225 16% 12%;
+  --foreground: 232 40% 11%;
 
-  --border: 38 15% 85%;
+  --border: 38 22% 82%;
 
-  --card: 0 0% 100%;
+  --card: 42 45% 98%;
 
-  --card-foreground: 225 16% 12%;
+  --card-foreground: 232 40% 11%;
 
-  --card-border: 38 15% 86%;
+  --card-border: 38 22% 84%;
 
   --sidebar: 232 40% 11%;
 
@@ -114,19 +114,19 @@
 
   --popover-border: 38 22% 84%;
 
-  --primary: 213 94% 53%;
+  --primary: 74 96% 50%;
 
-  --primary-foreground: 0 0% 100%;
+  --primary-foreground: 232 40% 11%;
 
-  --secondary: 225 16% 12%;
+  --secondary: 232 40% 11%;
 
-  --secondary-foreground: 40 24% 95%;
+  --secondary-foreground: 42 38% 94%;
 
-  --muted: 40 17% 92%;
+  --muted: 40 25% 89%;
 
-  --muted-foreground: 220 8% 45%;
+  --muted-foreground: 232 12% 38%;
 
-  --accent: 4 72% 53%;
+  --accent: 14 92% 57%;
 
   --accent-foreground: 0 0% 100%;
 
@@ -135,10 +135,10 @@
   --destructive-foreground: 0 0% 100%;
 
   --input: 38 18% 74%;
-  --ring: 213 94% 53%;
-  --chart-1: 213 94% 53%;
-  --chart-2: 4 72% 53%;
-  --chart-3: 225 16% 30%;
+  --ring: 232 40% 11%;
+  --chart-1: 74 96% 50%;
+  --chart-2: 14 92% 57%;
+  --chart-3: 232 40% 30%;
   --chart-4: 190 60% 40%;
   --chart-5: 40 80% 55%;
 
@@ -440,15 +440,6 @@ body{min-height:100dvh;overflow-x:hidden}
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.06;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 @keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 .marquee-track{display:flex;width:max-content;animation:marquee 30s linear infinite}
-@keyframes announcement-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
-.announcement-ticker{height:2.5rem;overflow:hidden;background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
-.announcement-ticker-viewport{height:100%;overflow:hidden}
-.announcement-ticker-track{display:flex;width:max-content;min-width:100%;height:100%;align-items:center;animation:announcement-scroll 30s linear infinite}
-.announcement-ticker-group{display:flex;flex-shrink:0;align-items:center;justify-content:space-around;min-width:50vw}
-.announcement-ticker-item{display:inline-flex;align-items:center;gap:1rem;white-space:nowrap;padding-inline:1rem;font-size:.78rem;font-weight:700}
-.announcement-ticker-separator{opacity:.65}
-.announcement-ticker-viewport:hover .announcement-ticker-track{animation-play-state:paused}
-@media(prefers-reduced-motion:reduce){.announcement-ticker-track{width:auto;min-width:100%;justify-content:center;animation:none}.announcement-ticker-group{min-width:0;flex-wrap:wrap;justify-content:center}.announcement-ticker-group[aria-hidden="true"]{display:none}}
 @keyframes shimmer{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
 .skel{background:hsl(var(--muted));border-radius:1rem;animation:shimmer 1.4s ease-in-out infinite}
 .dual-range{position:relative;height:28px}
@@ -457,7 +448,6 @@ body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:100;o
 .dual-range input[type=range]::-moz-range-thumb{pointer-events:auto;width:18px;height:18px;border-radius:999px;background:hsl(var(--primary));border:3px solid hsl(var(--foreground));cursor:grab}
 .no-scrollbar::-webkit-scrollbar{display:none}
 .no-scrollbar{scrollbar-width:none}
-.home-hero{background:radial-gradient(ellipse at 80% 18%,rgba(244,142,111,.58),transparent 42%),linear-gradient(135deg,#fff 2%,#f8f2ed 48%,#f7b49d 100%)}
 .store-card{box-shadow:0 2px 10px rgba(31,34,39,.045)}
 .product-gallery{background:#fff;border:1px solid hsl(var(--border));box-shadow:0 3px 14px rgba(35,38,47,.045)}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.marquee-track{animation:none}}

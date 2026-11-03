@@ -108,7 +108,7 @@ export default function ProductPage() {
             <h1 className="mt-4 font-display text-2xl font-bold leading-tight md:text-4xl" data-testid="text-product-name">{name}</h1>
             <div className="mt-5 flex items-center justify-between gap-4">
               <div className="flex items-baseline gap-3"><span className="font-display text-2xl font-bold md:text-3xl" data-testid="text-product-price">{money(p.price, lang)}</span>{p.discountPercent > 0 && <span className="text-sm text-destructive line-through">{money(p.basePrice, lang)}</span>}</div>
-              <span className={`text-sm font-bold ${out ? 'text-destructive' : 'text-emerald-700'}`} data-testid="text-stock">{out ? 'نفد من المخزون' : p.stock <= 5 ? `باقي ${p.stock} فقط` : 'متوفر'}</span>
+              <span className={`text-sm font-bold ${out ? 'text-destructive' : 'text-emerald-700'}`} data-testid="text-stock">{out ? 'نفد من المخزون' : 'متوفر'}</span>
             </div>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">تُحدّد رسوم التوصيل عند إتمام الطلب</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
@@ -123,7 +123,7 @@ export default function ProductPage() {
               </div>
               <button onClick={handleCartAction} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart">{msg === 'أضيف إلى السلة' ? <Check size={18} /> : <ShoppingCart size={18} />}{qty > 0 ? 'عرض السلة' : 'أضف إلى السلة'}</button>
             </div>}
-            {!out && <button onClick={buyNow} className={`${btnDark} mt-3 hidden md:flex`} data-testid="button-buy-now">إتمام الشراء</button>}
+            {!out && <button onClick={buyNow} disabled={qty === 0} className={`${btnDark} mt-3 hidden md:flex`} data-testid="button-buy-now">إتمام الشراء</button>}
             <div className="mt-8 border-t border-border pt-6">
               <h2 className="font-display text-xl font-bold">تفاصيل المنتج</h2>
               <p className="mt-3 whitespace-pre-line text-sm leading-8 text-muted-foreground">{p.descriptionArabic}</p>
@@ -141,7 +141,7 @@ export default function ProductPage() {
         <div className="flex items-center gap-2">
           <button onClick={handleCartAction} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart-mobile">{qty > 0 ? 'عرض السلة' : 'أضف إلى السلة'} <ShoppingCart size={17} /></button>
           <div className="flex h-11 items-center rounded-full border border-border">
-            <button onClick={() => changeQty(qty - 1)} disabled={qty === 0} className="h-10 w-9 disabled:opacity-40" aria-label="تقليل الكمية"><Minus size={14} className="mx-auto" /></button><span className="w-5 text-center text-sm font-bold">{qty}</span><button onClick={() => changeQty(qty + 1)} disabled={qty >= max} className="h-10 w-9 disabled:opacity-40" aria-label="زيادة الكمية"><Plus size={14} className="mx-auto" /></button>
+            <button onClick={() => changeQty(qty - 1)} disabled={qty === 0} className="h-10 w-9 disabled:opacity-40" aria-label="تقليل الكمية" data-testid="button-qty-minus-mobile"><Minus size={14} className="mx-auto" /></button><span className="w-5 text-center text-sm font-bold" data-testid="text-qty-mobile">{qty}</span><button onClick={() => changeQty(qty + 1)} disabled={qty >= max} className="h-10 w-9 disabled:opacity-40" aria-label="زيادة الكمية" data-testid="button-qty-plus-mobile"><Plus size={14} className="mx-auto" /></button>
           </div>
           <strong className="min-w-[4rem] text-center text-sm">{money(p.price, lang)}</strong>
         </div>

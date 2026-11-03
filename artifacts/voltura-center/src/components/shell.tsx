@@ -7,7 +7,6 @@ import { useLang, WA_LINK, PHONE } from '@/lib/i18n';
 import { useListCategories } from '@workspace/api-client-react';
 import { useCart } from '@/lib/cart';
 import { useIsAdmin } from '@/lib/admin-access';
-import { AnnouncementTicker } from '@/components/announcement-ticker';
 
 const NAV = [
   { href: '/', icon: Home, ar: 'الرئيسية', en: 'Home', id: 'home' },
@@ -55,7 +54,6 @@ function Header() {
 
   return (
     <>
-      <AnnouncementTicker />
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2.5">

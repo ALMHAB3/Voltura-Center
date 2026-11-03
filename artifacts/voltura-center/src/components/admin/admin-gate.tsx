@@ -3,7 +3,7 @@ import { Link, Redirect, useLocation } from 'wouter';
 import { useAuth } from '@/lib/supabase-auth';
 import { useGetAdminSummary, getGetAdminSummaryQueryKey } from '@workspace/api-client-react';
 import { useAdminIdentity } from '@/lib/admin-access';
-import { LayoutDashboard, Package, Layers, Tags, Tag, ClipboardList, LogOut, RefreshCw, ShieldCheck, Radio } from 'lucide-react';
+import { LayoutDashboard, Package, Layers, Tags, Tag, ClipboardList, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Brand } from '@/components/shell';
 import { useLang } from '@/lib/i18n';
 import { btnGhost, btnPrimary, useSeo } from '@/lib/util';
@@ -17,7 +17,6 @@ export const TABS = [
   { href: '/admin/categories', icon: Layers, ar: 'الفئات', en: 'Categories', id: 'categories' },
   { href: '/admin/brands', icon: Tag, ar: 'العلامات', en: 'Brands', id: 'brands' },
   { href: '/admin/tags', icon: Tags, ar: 'الوسوم', en: 'Tags', id: 'tags' },
-  { href: '/admin/announcements', icon: Radio, ar: 'شريط الإعلانات', en: 'Ticker', id: 'announcements' },
   { href: '/admin/access', icon: ShieldCheck, ar: 'صلاحيات الإدارة', en: 'Access', id: 'access', ownerOnly: true },
 ];
 
