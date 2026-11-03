@@ -4,3 +4,4 @@
 - [Public tracking privacy](public-tracking-privacy.md) — private codes protect guest order details; phone-only history was intentionally removed.
 - [Expo SDK splash config](expo-sdk-splash-config.md) — SDK 58 validation requires splash settings through the expo-splash-screen plugin.
 - [Storefront visual and access boundaries](storefront-redesign-boundaries.md) — Arabic-only storefront, no public admin shortcut, restored style, retained product/filter features, and no shopper stock counts.
+- [Mobile browser test setup](mobile-browser-test-setup.md) — use the Replit Chromium binary and CI mode for Expo web end-to-end tests.
