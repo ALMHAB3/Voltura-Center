@@ -89,7 +89,7 @@ export default function ProductPage() {
 
   return (
     <Shell>
-      <div className="mx-auto max-w-6xl px-4 py-5 md:py-10">
+      <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 md:py-10">
         <div className="grid gap-6 md:grid-cols-[1.05fr_.95fr] md:gap-12">
           <div>
             <div className="product-gallery group relative aspect-square overflow-hidden rounded-[1.4rem] md:rounded-[2rem]">
@@ -137,7 +137,7 @@ export default function ProductPage() {
           </div>
         </div>
       </div>
-      {!out && <div className="fixed inset-x-3 bottom-[5.7rem] z-30 rounded-2xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur md:hidden">
+      {!out && <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur md:hidden">
         <div className="flex items-center gap-2">
           <button onClick={handleCartAction} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart-mobile">{qty > 0 ? 'عرض السلة' : 'أضف إلى السلة'} <ShoppingCart size={17} /></button>
           <div className="flex h-11 items-center rounded-full border border-border">

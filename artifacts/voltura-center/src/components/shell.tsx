@@ -182,7 +182,7 @@ function Header() {
   );
 }
 
-export function WhatsAppFloat() {
+export function WhatsAppFloat({ lifted = false }: { lifted?: boolean }) {
   const { t } = useLang();
   return (
     <a
@@ -191,7 +191,7 @@ export function WhatsAppFloat() {
       rel="noopener noreferrer"
       aria-label={t('تواصل عبر واتساب', 'Chat on WhatsApp')}
       data-testid="link-whatsapp-float"
-      className={`fixed end-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-110 active:scale-95 bottom-5`}
+      className={`fixed end-4 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-[#25D366] text-white shadow-lg transition hover:scale-110 active:scale-95 ${lifted ? 'bottom-24 md:bottom-5' : 'bottom-5'}`}
     >
       <span className="absolute inset-0 animate-ping rounded-full bg-[#25D366]/40 [animation-duration:2.5s]" />
       <FaWhatsapp size={28} className="relative" />
@@ -208,7 +208,7 @@ export function Shell({ children }: { children: ReactNode }) {
     window.scrollTo(0, 0);
   }, [loc]);
   return (
-    <div className="voltura-page min-h-[100dvh]">
+    <div className="min-h-[100dvh]">
       <Header />
       <main>{children}</main>
       <footer className="mt-20 bg-foreground text-background">
@@ -239,24 +239,7 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
-      <nav className="bottom-nav md:hidden" aria-label="التنقل الرئيسي">
-        <div className="mx-auto flex max-w-lg items-center justify-around">
-          {NAV.map((item) => {
-            const Icon = item.icon;
-            const active = item.href === '/' ? loc === '/' : loc === item.href || loc.startsWith(`${item.href}/`);
-            return (
-              <Link key={item.id} href={item.href} data-testid={`link-bottom-${item.id}`} className="bottom-nav-link" data-active={active}>
-                <span className="relative">
-                  <Icon size={22} strokeWidth={active ? 2.8 : 2.2} />
-                  {item.id === 'cart' && count > 0 && <span className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] text-white">{count}</span>}
-                </span>
-                <span>{t(item.ar, item.en)}</span>
-              </Link>
-            );
-          })}
-        </div>
-      </nav>
-      {loc !== '/checkout' && <WhatsAppFloat />}
+      {loc !== '/checkout' && <WhatsAppFloat lifted={loc.startsWith('/product/')} />}
     </div>
   );
 }
