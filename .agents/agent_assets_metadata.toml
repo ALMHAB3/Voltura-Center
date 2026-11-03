@@ -14,3 +14,17 @@ mtime_ms = 1793566738524
 storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:3e1e696d-e65b-4994-9a7b-8145afcedfc3/e1bb174a-2ed5-4171-8044-cff51fe60732/2c2f121d-577a-41b7-9f93-e45e7456f0fe"
 storage_version_token = "1793566743746060"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "SD4pmsGtlX5wNdLxm5iaH"
+uri = "file://.local/outputs/Voltura-Center-Pitch-Deck.pdf"
+type = "pdf"
+title = "Voltura Center Pitch Deck (PDF)"
+description = "Ten-page PDF export of the current editable Voltura Center stakeholder deck."
+logical_id = "31b67fe5-d91a-4363-87f0-a561cb4e9f5a"
+content_hash = "sha256:92b2dbd2eb07176e27dabfd4ad110380212835a19adeacaf8d3023abdd1c975f"
+size = 2136970
+mtime_ms = 1793707324111
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:3e1e696d-e65b-4994-9a7b-8145afcedfc3/31b67fe5-d91a-4363-87f0-a561cb4e9f5a/fc4343bb-73ad-4f61-8048-04f52bcb2ffd"
+storage_version_token = "1793707353232671"
+content_type = "application/pdf"
