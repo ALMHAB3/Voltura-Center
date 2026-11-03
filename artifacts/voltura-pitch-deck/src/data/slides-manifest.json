@@ -5,7 +5,7 @@
     "filepath": "src/pages/slides/VolturaCenter.tsx",
     "title": "Voltura Center",
     "description": "Level up your desk. Gaming gear and desk setups, with shopping in Arabic and English.",
-    "speakerNotes": ""
+    "speakerNotes": "Introduce Voltura Center as a storefront for gaming gear and desk essentials. The current shopper interface is Arabic-only; the bilingual wording in this deck does not describe the live UI."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000002",
@@ -13,7 +13,7 @@
     "filepath": "src/pages/slides/LocalFirst.tsx",
     "title": "A local-first shopping experience",
     "description": "Gaming gear, product discovery, checkout, and Libyan dinar pricing.",
-    "speakerNotes": ""
+    "speakerNotes": "Show product discovery, checkout, and order updates in one flow. Prices display in Libyan dinars; checkout collects a city or region and delivery address."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000003",
@@ -21,7 +21,7 @@
     "filepath": "src/pages/slides/ArabicEnglish.tsx",
     "title": "Arabic and English",
     "description": "Bilingual shopping with right-to-left Arabic layout and local currency.",
-    "speakerNotes": ""
+    "speakerNotes": "The live shopper UI is Arabic-only and right-to-left; there is no language switch today. Product records may include English names, but the storefront displays its Arabic experience."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000004",
@@ -29,7 +29,7 @@
     "filepath": "src/pages/slides/StorefrontToolkit.tsx",
     "title": "A focused storefront toolkit",
     "description": "Categories, catalog search and filters, product details, and cart.",
-    "speakerNotes": ""
+    "speakerNotes": "Demonstrate category browsing, catalog search and filters, sorting, product details, and the cart. Shoppers see product availability, not exact stock counts."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000005",
@@ -37,7 +37,7 @@
     "filepath": "src/pages/slides/BrowseCompare.tsx",
     "title": "Browse, compare, choose",
     "description": "The product discovery journey from featured products to a persistent cart.",
-    "speakerNotes": ""
+    "speakerNotes": "Start from featured products or categories, narrow the catalog, open a product, and add it to the cart. The cart is saved in the browser."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000006",
@@ -45,7 +45,7 @@
     "filepath": "src/pages/slides/GuestCheckout.tsx",
     "title": "Guest checkout and local payment",
     "description": "Account-free checkout with cash-on-delivery or bank-transfer payment.",
-    "speakerNotes": ""
+    "speakerNotes": "No account is required. Checkout asks for contact and delivery details, then offers cash on delivery or bank transfer; transfer details are provided later through WhatsApp."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000007",
@@ -53,7 +53,7 @@
     "filepath": "src/pages/slides/OrderTracking.tsx",
     "title": "Order tracking",
     "description": "Track by ID or phone and follow order status without signing in.",
-    "speakerNotes": ""
+    "speakerNotes": "Use the tracking ID from the order confirmation; phone-only lookup is unavailable for privacy. Order status refreshes every 15 seconds while the tracking page is open."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000008",
@@ -61,7 +61,7 @@
     "filepath": "src/pages/slides/StoreOperations.tsx",
     "title": "Store operations",
     "description": "Admin product, taxonomy, and order tools protected by Supabase sign-in.",
-    "speakerNotes": ""
+    "speakerNotes": "Admin access is protected by Supabase sign-in. Authorized staff can manage catalog information and review orders through the supported status flow."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000009",
@@ -69,7 +69,7 @@
     "filepath": "src/pages/slides/SharedServices.tsx",
     "title": "Shared API and existing services",
     "description": "How Voltura Center uses its shared API, existing database, and Supabase services.",
-    "speakerNotes": ""
+    "speakerNotes": "The storefront and admin tools use the shared API and existing PostgreSQL database. Supabase provides authentication and product-image storage."
   },
   {
     "id": "b63fb58c-1f4f-4c3e-9d21-000000000010",
@@ -77,6 +77,6 @@
     "filepath": "src/pages/slides/DemoJourney.tsx",
     "title": "A complete demo journey",
     "description": "Browse through product details, cart, checkout, and order tracking.",
-    "speakerNotes": ""
+    "speakerNotes": "Walk through the Arabic storefront from browsing to product details, cart, guest checkout, and tracking. Finish with the tracking ID from the order confirmation."
   }
 ]
