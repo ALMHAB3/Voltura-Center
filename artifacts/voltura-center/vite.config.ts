@@ -48,7 +48,9 @@ export default defineConfig({
         'attached_assets',
       ),
     },
-    dedupe: ['react', 'react-dom'],
+    // Generated API hooks come from a linked workspace package. They must use
+    // the same React Query context as QueryClientProvider in this app.
+    dedupe: ['react', 'react-dom', '@tanstack/react-query'],
   },
   root: path.resolve(import.meta.dirname),
   envDir: path.resolve(import.meta.dirname, '../..'),
