@@ -9,6 +9,7 @@ import type { AdminOrderDeliveryOutcome } from './adminOrderDeliveryOutcome';
 import type { AdminOrderItem } from './adminOrderItem';
 import type { AdminOrderPaymentMethod } from './adminOrderPaymentMethod';
 import type { AdminOrderStatus } from './adminOrderStatus';
+import type { DeliveryAttempt } from './deliveryAttempt';
 
 export interface AdminOrder {
   id: string;
@@ -22,6 +23,7 @@ export interface AdminOrder {
   status: AdminOrderStatus;
   /** @nullable */
   deliveryOutcome: AdminOrderDeliveryOutcome;
+  deliveryAttempts: DeliveryAttempt[];
   totalPrice: number;
   createdAt: Date;
   updatedAt: Date;

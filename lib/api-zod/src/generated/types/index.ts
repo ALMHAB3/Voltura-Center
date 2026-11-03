@@ -31,6 +31,8 @@ export * from './categoryUpdate';
 export * from './completeImageUpload200';
 export * from './customerProfile';
 export * from './customerProfileInput';
+export * from './deliveryAttempt';
+export * from './deliveryAttemptOutcome';
 export * from './deliveryOutcomeUpdate';
 export * from './deliveryOutcomeUpdateOutcome';
 export * from './error';

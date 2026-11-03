@@ -107,6 +107,10 @@ export const ConfirmOrderReceiptResponse = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -186,6 +190,10 @@ export const ListCustomerOrdersResponseItem = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -577,6 +585,10 @@ export const GetAdminSummaryResponse = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -1148,6 +1160,10 @@ export const ListAdminOrdersResponse = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -1184,6 +1200,10 @@ export const UpdateOrderStatusResponse = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),
@@ -1218,6 +1238,10 @@ export const UpdateOrderDeliveryOutcomeResponse = zod.object({
   "note": zod.string().nullable(),
   "status": zod.enum(['pending', 'approved', 'shipped', 'completed', 'returned', 'rejected']),
   "deliveryOutcome": zod.union([zod.literal('received'),zod.literal('not_received'),zod.literal(null)]).nullable(),
+  "deliveryAttempts": zod.array(zod.object({
+  "outcome": zod.enum(['received', 'not_received']),
+  "recordedAt": zod.coerce.date()
+})),
   "totalPrice": zod.number(),
   "createdAt": zod.coerce.date(),
   "updatedAt": zod.coerce.date(),

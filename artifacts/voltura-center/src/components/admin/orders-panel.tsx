@@ -12,6 +12,7 @@ const FILTERS: ('' | OrderStatus)[] = ['', 'pending', 'approved', 'shipped', 'co
 function OrderCard({ o }: { o: AdminOrder }) {
   const { t, lang } = useLang();
   const qc = useQueryClient();
+  const deliveryAttempts = o.deliveryAttempts ?? [];
   const [open, setOpen] = useState(o.status === 'pending');
   const m = useMutation({
     mutationFn: (status: Next) => updateOrderStatus(o.id, status),
@@ -74,6 +75,25 @@ function OrderCard({ o }: { o: AdminOrder }) {
             {o.items.map((i) => <li key={i.id} className="flex justify-between gap-3"><span>{i.quantity} × {i.productName}</span><span className="font-mono">{(i.quantity * i.unitPrice).toLocaleString('en-US')}</span></li>)}
             <li className="flex justify-between border-t border-border pt-2 font-bold"><span>{t('الإجمالي', 'Total')}</span><span>{money(o.totalPrice, lang)}</span></li>
           </ul>
+          {deliveryAttempts.length > 0 && (
+            <section className="space-y-2 border-t border-border pt-3" data-testid={`delivery-attempts-${o.id}`}>
+              <h3 className="text-xs font-bold text-muted-foreground">{t('سجل محاولات التوصيل', 'Delivery attempt history')}</h3>
+              <ol className="space-y-2">
+                {deliveryAttempts.map((attempt, index) => (
+                  <li key={`${attempt.recordedAt}-${index}`} className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+                    <span className={attempt.outcome === 'received' ? 'font-semibold' : 'font-semibold text-destructive'} data-testid={`delivery-attempt-${o.id}-${index}`}>
+                      {attempt.outcome === 'received'
+                        ? t('استلم العميل الطلب', 'Customer received the order')
+                        : t('لم يستلم العميل الطلب', 'Customer did not receive the order')}
+                    </span>
+                    <time className="text-xs text-muted-foreground" dateTime={attempt.recordedAt}>
+                      {new Date(attempt.recordedAt).toLocaleString(lang === 'ar' ? 'ar-LY-u-nu-latn' : 'en-GB')}
+                    </time>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
           {actions.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {actions.map((a) => (

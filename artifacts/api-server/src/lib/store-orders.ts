@@ -4,6 +4,7 @@ import { normalizePhone } from "./phone";
 import { transaction, setting, saveSetting, StoreError, iso, type StoreClient } from "./store-db";
 
 export type DeliveryOutcome = "received" | "not_received";
+export type DeliveryAttempt = { outcome: DeliveryOutcome; recordedAt: string };
 
 export const publicStatus = (status:string) => ({
   pending:"pending",paid:"approved",processing:"approved",shipped:"shipped",
@@ -11,18 +12,39 @@ export const publicStatus = (status:string) => ({
 }[status] ?? "pending");
 const publicPayment = (value:string) => value==="cod"?"cash_on_delivery":value;
 function serializeOrder(row:any,items:any[]=[]) {
+  const delivery=row.delivery_metadata;
+  const deliveryAttempts=getDeliveryAttempts(delivery,row.delivery_recorded_at);
   return {
     id:String(row.id),orderNumber:row.order_number,customerName:row.recipient_name,
     phone:row.phone,region:row.city_name_ar??row.city_name_en??row.street??"",
     paymentMethod:publicPayment(row.payment_method),note:row.customer_note,status:publicStatus(row.status),
-    deliveryOutcome:row.delivery_outcome??null,
+    deliveryOutcome:delivery?.outcome??row.delivery_outcome??null,
+    deliveryAttempts,
     totalPrice:Number(row.total_lyd),createdAt:iso(row.created_at),updatedAt:iso(row.updated_at),
     items:items.map(i=>({id:String(i.id),productId:i.product_id==null?null:String(i.product_id),
       productName:i.name_ar,unitPrice:Number(i.unit_price_lyd),quantity:i.quantity})),
   };
 }
+function getDeliveryAttempts(metadata:any, fallbackAt?:Date|string|null):DeliveryAttempt[] {
+  const validAttempt=(value:any):DeliveryAttempt|null=>{
+    if(!value||!["received","not_received"].includes(value.outcome)) return null;
+    const timestamp=value.recordedAt;
+    if(typeof timestamp!=="string"||!Number.isFinite(Date.parse(timestamp))) return null;
+    return {outcome:value.outcome,recordedAt:iso(timestamp)};
+  };
+  if(Array.isArray(metadata?.attempts)) {
+    const attempts=metadata.attempts.map(validAttempt).filter((attempt:DeliveryAttempt|null):attempt is DeliveryAttempt=>attempt!==null);
+    if(attempts.length) return attempts;
+  }
+  if(!["received","not_received"].includes(metadata?.outcome)) return [];
+  const recordedAt=metadata.updatedAt??fallbackAt;
+  const legacy=validAttempt({outcome:metadata.outcome,recordedAt:typeof recordedAt==="string"?recordedAt:
+    recordedAt instanceof Date?recordedAt.toISOString():null});
+  return legacy?[legacy]:[];
+}
 export async function getStoreOrder(id:string,client:StoreClient=pool) {
-  const order=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome
+  const order=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome,
+      d.value AS delivery_metadata,d.updated_at AS delivery_recorded_at
     FROM public.orders o LEFT JOIN public.settings d ON d.key='voltura.web.delivery.'||o.id::text
     WHERE o.id=$1`,[id]);
   if(!order.rows.length) return null;
@@ -38,7 +60,8 @@ export async function queryStoreOrders(filters:{status?:string;q?:string;limit:n
   if(filters.q) {const q=bind(`%${filters.q.replace(/[%_]/g,"")}%`);where.push(`(order_number ILIKE ${q} OR recipient_name ILIKE ${q} OR phone ILIKE ${q} OR city_name_ar ILIKE ${q})`);}
   const clause=where.length?`WHERE ${where.join(" AND ")}`:"";
   const total=await client.query(`SELECT count(*)::int AS total FROM public.orders ${clause}`,args);
-  const orders=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome FROM public.orders o
+  const orders=await client.query(`SELECT o.*,d.value->>'outcome' AS delivery_outcome,
+    d.value AS delivery_metadata,d.updated_at AS delivery_recorded_at FROM public.orders o
     LEFT JOIN public.settings d ON d.key='voltura.web.delivery.'||o.id::text
     ${clause} ORDER BY o.created_at DESC,o.id DESC LIMIT ${bind(filters.limit)} OFFSET ${bind(filters.offset)}`,args);
   const items=orders.rows.length?(await client.query("SELECT * FROM public.order_items WHERE order_id=ANY($1::bigint[]) ORDER BY id",[orders.rows.map(o=>o.id)])).rows:[];
@@ -222,12 +245,16 @@ export async function updateDeliveryOutcome(id:string,outcome:DeliveryOutcome,cl
     };
     const order=(await tx.query("SELECT * FROM public.orders WHERE id=$1 FOR UPDATE",[id])).rows[0];
     if(!order) throw new StoreError("not_found","Order not found.",404);
-    const current=await setting<{outcome?:DeliveryOutcome}|null>(`delivery.${id}`,null,tx);
+    const settingRow=(await tx.query("SELECT value,updated_at FROM public.settings WHERE key=$1",[`voltura.web.delivery.${id}`])).rows[0];
+    const current=settingRow?.value as {outcome?:DeliveryOutcome;updatedAt?:string;attempts?:DeliveryAttempt[]}|undefined;
     if(publicStatus(order.status)==="completed"&&current?.outcome==="received"&&outcome==="received")
       return refreshed();
     if(publicStatus(order.status)!=="shipped")
       throw new StoreError("delivery_not_ready","Only shipped orders can receive a delivery result.",409);
-    await saveSetting(`delivery.${id}`,{outcome,updatedAt:new Date().toISOString()},tx);
+    const recordedAt=new Date().toISOString();
+    const attempts=getDeliveryAttempts(current,settingRow?.updated_at);
+    await saveSetting(`delivery.${id}`,{outcome,updatedAt:recordedAt,
+      attempts:[...attempts,{outcome,recordedAt}]},tx);
     if(outcome==="received") await transitionStoreOrder(id,"completed",tx);
     return refreshed();
   };

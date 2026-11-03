@@ -1447,6 +1447,12 @@ components:
         unitPrice: { type: number }
         quantity: { type: integer }
       required: [id, productId, productName, unitPrice, quantity]
+    DeliveryAttempt:
+      type: object
+      properties:
+        outcome: { type: string, enum: [received, not_received] }
+        recordedAt: { type: string, format: date-time }
+      required: [outcome, recordedAt]
     AdminOrder:
       type: object
       properties:
@@ -1459,13 +1465,16 @@ components:
         note: { type: ["string", "null"] }
         status: { type: string, enum: [pending, approved, shipped, completed, returned, rejected] }
         deliveryOutcome: { type: ["string", "null"], enum: [received, not_received, null] }
+        deliveryAttempts:
+          type: array
+          items: { $ref: "#/components/schemas/DeliveryAttempt" }
         totalPrice: { type: number }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         items:
           type: array
           items: { $ref: "#/components/schemas/AdminOrderItem" }
-      required: [id, orderNumber, customerName, phone, region, paymentMethod, note, status, deliveryOutcome, totalPrice, createdAt, updatedAt, items]
+      required: [id, orderNumber, customerName, phone, region, paymentMethod, note, status, deliveryOutcome, deliveryAttempts, totalPrice, createdAt, updatedAt, items]
     ReceiptNotification:
       type: object
       properties:

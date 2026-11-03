@@ -3,6 +3,7 @@ import { TrackOrdersResponse } from '@workspace/api-zod';
 
 export type OrderStatus = 'pending' | 'approved' | 'shipped' | 'completed' | 'returned' | 'rejected';
 export type DeliveryOutcome = 'received' | 'not_received';
+export interface DeliveryAttempt { outcome: DeliveryOutcome; recordedAt: string }
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer';
 export type RecordedPaymentMethod = PaymentMethod | 'stripe';
 
@@ -24,7 +25,8 @@ export interface TrackedOrder {
 }
 export interface AdminOrder {
   id: string; orderNumber: string; customerName: string; phone: string; region: string; paymentMethod: RecordedPaymentMethod;
-   note: string | null; status: OrderStatus; deliveryOutcome: DeliveryOutcome | null; totalPrice: number; createdAt: string; updatedAt: string;
+   note: string | null; status: OrderStatus; deliveryOutcome: DeliveryOutcome | null; deliveryAttempts: DeliveryAttempt[];
+   totalPrice: number; createdAt: string; updatedAt: string;
   items: { id: string; productId: string | null; productName: string; unitPrice: number; quantity: number }[];
 }
 

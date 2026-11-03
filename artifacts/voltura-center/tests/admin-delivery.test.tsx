@@ -30,7 +30,7 @@ afterEach(() => {
 const shippedOrder = (): AdminOrder => ({
   id: '42', orderNumber: 'VC-0123456789ABCDEF', customerName: 'Test customer', phone: '0912345678',
   region: 'Tripoli', paymentMethod: 'cash_on_delivery', note: null, status: 'shipped',
-  deliveryOutcome: null, totalPrice: 20, createdAt: '2026-11-01T12:00:00.000Z',
+  deliveryOutcome: null, deliveryAttempts: [], totalPrice: 20, createdAt: '2026-11-01T12:00:00.000Z',
   updatedAt: '2026-11-01T12:00:00.000Z',
   items: [{ id: '1', productId: '2', productName: 'Test product', unitPrice: 20, quantity: 1 }],
 });
@@ -41,7 +41,9 @@ describe('admin delivery confirmation', () => {
     let current = shippedOrder();
     mocks.fetchAdminOrders.mockImplementation(async () => ({ items: [current], total: 1 }));
     mocks.updateOrderDeliveryOutcome.mockImplementation(async (_id: string, outcome: 'received' | 'not_received') => {
-      current = { ...current, deliveryOutcome: outcome, ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
+      current = { ...current, deliveryOutcome: outcome,
+        deliveryAttempts: [...current.deliveryAttempts, { outcome, recordedAt: new Date().toISOString() }],
+        ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
       return current;
     });
 
@@ -54,10 +56,14 @@ describe('admin delivery confirmation', () => {
     await screen.findByTestId('delivery-outcome-42');
     expect(screen.getByTestId('delivery-outcome-42').textContent).toContain('لم يستلم');
     expect(current.status).toBe('shipped');
+    expect(screen.getByTestId('delivery-attempt-42-0').textContent).toContain('لم يستلم');
 
     fireEvent.click(screen.getByTestId('button-delivery-received-42'));
     await waitFor(() => expect(current.status).toBe('completed'));
     await waitFor(() => expect(screen.queryByTestId('delivery-confirmation-42')).toBeNull());
+    expect(screen.getByTestId('delivery-attempt-42-0').textContent).toContain('لم يستلم');
+    expect(screen.getByTestId('delivery-attempt-42-1').textContent).toContain('استلم العميل');
+    expect(screen.getByTestId('delivery-attempts-42').querySelectorAll('time')).toHaveLength(2);
     expect(mocks.updateOrderDeliveryOutcome.mock.calls.map((call) => call[1])).toEqual(['not_received', 'received']);
     client.clear();
   });
@@ -85,7 +91,9 @@ describe('admin delivery confirmation', () => {
     let current = shippedOrder();
     mocks.fetchAdminOrders.mockImplementation(async () => ({ items: [current], total: 1 }));
     mocks.updateOrderDeliveryOutcome.mockImplementation(async (_id: string, outcome: 'received' | 'not_received') => {
-      current = { ...current, deliveryOutcome: outcome, ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
+      current = { ...current, deliveryOutcome: outcome,
+        deliveryAttempts: [...current.deliveryAttempts, { outcome, recordedAt: new Date().toISOString() }],
+        ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
       return current;
     });
     mocks.updateOrderStatus.mockImplementation(async (_id: string, status: 'returned') => {

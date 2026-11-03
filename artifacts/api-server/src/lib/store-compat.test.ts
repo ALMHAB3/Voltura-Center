@@ -127,15 +127,38 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       const notReceived=await updateDeliveryOutcome(order.id,"not_received",client);
       assert.equal(notReceived.status,"shipped");
       assert.equal(notReceived.deliveryOutcome,"not_received");
+      assert.equal(notReceived.deliveryAttempts.length,1);
+      assert.equal(notReceived.deliveryAttempts[0].outcome,"not_received");
+      assert.ok(Number.isFinite(Date.parse(notReceived.deliveryAttempts[0].recordedAt)));
       assert.equal((await storeProduct(product.id,client)).stock,3);
       await assert.rejects(transitionStoreOrder(order.id,"completed",client),{code:"delivery_confirmation_required"});
       const received=await updateDeliveryOutcome(order.id,"received",client);
       assert.equal(received.status,"completed");
       assert.equal(received.deliveryOutcome,"received");
-      assert.equal((await updateDeliveryOutcome(order.id,"received",client)).status,"completed");
+      assert.deepEqual(received.deliveryAttempts.map((attempt:any)=>attempt.outcome),["not_received","received"]);
+      const repeated=await updateDeliveryOutcome(order.id,"received",client);
+      assert.equal(repeated.status,"completed");
+      assert.deepEqual(repeated.deliveryAttempts,received.deliveryAttempts);
       assert.equal((await transitionStoreOrder(order.id,"returned",client))!.status,"returned");
       assert.equal((await storeProduct(product.id,client)).stock,5);
       await transitionStoreOrder(order.id,"returned",client);
+      assert.equal((await storeProduct(product.id,client)).stock,5);
+    });
+    await t.test("legacy delivery metadata appears as a timestamped attempt and is preserved on retry",async()=>{
+      const legacyOrder=await placeStoreOrder({...request,requestId:randomUUID(),expectedTotalPrice:price,
+        items:[{productId:product.id,quantity:1}]},client);
+      const adminOrder=(await queryStoreOrders({q:legacyOrder.orderNumber,limit:10,offset:0},client)).items[0];
+      await transitionStoreOrder(adminOrder.id,"approved",client);
+      await transitionStoreOrder(adminOrder.id,"shipped",client);
+      const legacyAt="2026-01-02T03:04:05.000Z";
+      await client.query("INSERT INTO public.settings(key,value) VALUES($1,$2::jsonb)",
+        [`voltura.web.delivery.${adminOrder.id}`,JSON.stringify({outcome:"not_received",updatedAt:legacyAt})]);
+      const legacyRead=(await queryStoreOrders({q:legacyOrder.orderNumber,limit:10,offset:0},client)).items[0];
+      assert.deepEqual(legacyRead.deliveryAttempts,[{outcome:"not_received",recordedAt:legacyAt}]);
+      const retried=await updateDeliveryOutcome(adminOrder.id,"not_received",client);
+      assert.deepEqual(retried.deliveryAttempts.map((attempt:any)=>attempt.outcome),["not_received","not_received"]);
+      assert.equal(retried.deliveryAttempts[0].recordedAt,legacyAt);
+      await transitionStoreOrder(adminOrder.id,"returned",client);
       assert.equal((await storeProduct(product.id,client)).stock,5);
     });
     await t.test("pending rejection and failed-delivery return restore stock exactly once",async()=>{

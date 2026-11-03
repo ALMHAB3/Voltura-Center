@@ -572,6 +572,19 @@ export const AdminOrderDeliveryOutcome = {
   not_received: 'not_received',
 } as const;
 
+export type DeliveryAttemptOutcome = typeof DeliveryAttemptOutcome[keyof typeof DeliveryAttemptOutcome];
+
+
+export const DeliveryAttemptOutcome = {
+  received: 'received',
+  not_received: 'not_received',
+} as const;
+
+export interface DeliveryAttempt {
+  outcome: DeliveryAttemptOutcome;
+  recordedAt: string;
+}
+
 export interface AdminOrderItem {
   id: string;
   /** @nullable */
@@ -593,6 +606,7 @@ export interface AdminOrder {
   status: AdminOrderStatus;
   /** @nullable */
   deliveryOutcome: AdminOrderDeliveryOutcome;
+  deliveryAttempts: DeliveryAttempt[];
   totalPrice: number;
   createdAt: string;
   updatedAt: string;
