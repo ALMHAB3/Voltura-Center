@@ -1,24 +1,21 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, type ReactNode } from 'react';
 
-export type Lang = 'ar' | 'en';
+export type Lang = 'ar';
 interface LangCtx {
   lang: Lang;
-  isAr: boolean;
-  setLang: (l: Lang) => void;
-  t: (ar: string, en: string) => string;
+  isAr: true;
+  t: (ar: string, en?: string) => string;
 }
 const Ctx = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang] = useState<Lang>('ar');
   useEffect(() => {
     document.documentElement.lang = 'ar';
     document.documentElement.dir = 'rtl';
-  }, [lang]);
+  }, []);
   const value: LangCtx = {
-    lang,
-    isAr: lang === 'ar',
-    setLang: () => undefined,
+    lang: 'ar',
+    isAr: true,
     t: (ar) => ar,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
@@ -30,8 +27,8 @@ export function useLang() {
   return v;
 }
 
-export function money(n: number, lang: Lang) {
-  return `${n.toLocaleString('en-US')} ${lang === 'ar' ? 'د.ل' : 'LYD'}`;
+export function money(n: number, _lang: Lang) {
+  return `${n.toLocaleString('en-US')} د.ل`;
 }
 
 export function img(url: string | null | undefined) {

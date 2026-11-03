@@ -44,7 +44,9 @@ test("public navigation, Arabic-only menu, cart, tracking, and protected admin",
   await expect(page.getByTestId("link-menu-store")).toBeVisible();
   await expect(page.getByTestId("link-menu-track")).toBeVisible();
   await expect(page.getByTestId("switch-language")).toHaveCount(0);
+  await expect(page.getByTestId("link-menu-admin")).toHaveCount(0);
   await page.getByTestId("button-menu-close").click();
+  await expect(page.getByTestId("link-footer-admin")).toHaveCount(0);
 
   await page.goto("/store");
   await expect(page.getByTestId("input-search")).toBeVisible();

@@ -9,8 +9,8 @@ vi.mock('@workspace/api-client-react',()=>({customFetch:vi.fn()}));
 afterEach(()=>vi.restoreAllMocks());
 
 function LanguageProbe() {
-  const {lang,setLang}=useLang();
-  return <button onClick={()=>setLang('en')}>{lang}</button>;
+  const {lang,isAr,t}=useLang();
+  return <div><span data-testid="language">{lang}</span><span data-testid="arabic-copy">{t('محتوى عربي','English copy')}</span><span data-testid="is-arabic">{String(isAr)}</span></div>;
 }
 function CartProbe() {
   const {count,clear}=useCart();
@@ -22,9 +22,11 @@ describe('browser and API error handling',()=>{
     vi.spyOn(Storage.prototype,'getItem').mockImplementation(()=>{throw new DOMException('Blocked','SecurityError');});
     vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new DOMException('Blocked','SecurityError');});
     render(<LangProvider><LanguageProbe/></LangProvider>);
-    expect(screen.getByRole('button').textContent).toBe('ar');
-    fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByRole('button').textContent).toBe('ar');
+    expect(screen.getByTestId('language').textContent).toBe('ar');
+    expect(screen.getByTestId('arabic-copy').textContent).toBe('محتوى عربي');
+    expect(screen.getByTestId('is-arabic').textContent).toBe('true');
+    expect(document.documentElement.lang).toBe('ar');
+    expect(document.documentElement.dir).toBe('rtl');
   });
 
   it('keeps the in-memory cart usable when persistence fails',()=>{

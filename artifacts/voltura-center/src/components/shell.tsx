@@ -2,11 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link, useLocation } from 'wouter';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FaWhatsapp } from 'react-icons/fa';
-import { Home, Store, ShoppingCart, PackageSearch, Phone, Menu, X, LayoutDashboard } from 'lucide-react';
+import { Home, Store, ShoppingCart, PackageSearch, Phone, Menu, X } from 'lucide-react';
 import { useLang, WA_LINK, PHONE } from '@/lib/i18n';
 import { useListCategories } from '@workspace/api-client-react';
 import { useCart } from '@/lib/cart';
-import { useIsAdmin } from '@/lib/admin-access';
 
 const NAV = [
   { href: '/', icon: Home, ar: 'الرئيسية', en: 'Home', id: 'home' },
@@ -29,7 +28,6 @@ export function Brand({ size = 36 }: { size?: number }) {
 function Header() {
   const { t, lang } = useLang();
   const { count } = useCart();
-  const isAdmin = useIsAdmin();
   const cats = useListCategories();
   const [loc] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -165,13 +163,6 @@ function Header() {
                 <a href={`tel:${PHONE}`} className="flex items-center gap-2 font-mono" dir="ltr" data-testid="link-menu-phone"><Phone size={16} /> {PHONE}</a>
                 <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" data-testid="link-menu-whatsapp"><FaWhatsapp size={16} /> {t('تواصل عبر واتساب', 'Chat on WhatsApp')}</a>
               </div>
-              {isAdmin && (
-                <div className="mt-auto p-4">
-                  <Link href="/admin" data-testid="link-menu-admin" className="flex items-center gap-2 text-xs text-background/50 hover:text-background">
-                    <LayoutDashboard size={14} /> {t('لوحة الإدارة', 'Admin dashboard')}
-                  </Link>
-                </div>
-              )}
             </motion.aside>
           </motion.div>
         )}
@@ -200,7 +191,6 @@ export function WhatsAppFloat({ lifted = false }: { lifted?: boolean }) {
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useLang();
   const { count } = useCart();
-  const isAdmin = useIsAdmin();
   const [loc] = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -229,11 +219,6 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="space-y-2 text-sm text-background/70">
             <div className="font-mono text-xs tracking-widest text-primary">{t('الدفع والتوصيل', 'PAYMENT & DELIVERY')}</div>
             <p>{t('التوصيل داخل ليبيا. الدفع عند الاستلام أو بالتحويل المصرفي.', 'Delivery across Libya. Pay on delivery or by bank transfer.')}</p>
-            {isAdmin && (
-              <Link href="/admin" className="inline-block pt-2 text-xs text-background/50 underline-offset-4 hover:underline" data-testid="link-footer-admin">
-                {t('لوحة الإدارة', 'Admin dashboard')}
-              </Link>
-            )}
           </div>
         </div>
       </footer>
