@@ -202,8 +202,7 @@ function placed(order:any) {
   return {orderNumber:order.order_number,status:publicStatus(order.status),paymentMethod:publicPayment(order.payment_method),
     totalPrice:Number(order.total_lyd),createdAt:iso(order.created_at)};
 }
-export async function transitionStoreOrder(id:string,status:string,client?:StoreClient) {
-  const work=async(tx:StoreClient)=>{
+async function transitionStoreOrderInTransaction(id:string,status:string,tx:StoreClient,courierReturnConfirmed=false) {
     const order=(await tx.query("SELECT * FROM public.orders WHERE id=$1 FOR UPDATE",[id])).rows[0];
     if(!order) throw new StoreError("not_found","Order not found.",404);
     const currentStatus=publicStatus(order.status);
@@ -212,6 +211,8 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
     if(status==="rejected"&&currentStatus!=="pending")
       throw new StoreError("invalid_transition","Only pending orders can be rejected.",409);
     if(status==="returned"&&currentStatus==="shipped") {
+      if(!courierReturnConfirmed)
+        throw new StoreError("courier_return_action_required","Confirm the parcel has physically returned from the courier first.",409);
       const delivery=await setting<{outcome?:DeliveryOutcome}|null>(`delivery.${id}`,null,tx);
       if(delivery?.outcome!=="not_received")
         throw new StoreError("delivery_not_returned","Record that the customer did not receive the order before marking it returned.",409);
@@ -232,7 +233,15 @@ export async function transitionStoreOrder(id:string,status:string,client?:Store
     if(next==="refunded") await tx.query("SELECT public.restock_order($1,'refund',NULL)",[id]);
     if(next==="cancelled") await tx.query("SELECT public.restock_order($1,'cancel',NULL)",[id]);
     return getStoreOrder(id,tx);
-  };
+}
+
+export async function transitionStoreOrder(id:string,status:string,client?:StoreClient) {
+  const work=(tx:StoreClient)=>transitionStoreOrderInTransaction(id,status,tx);
+  return client?work(client):transaction(work);
+}
+
+export async function returnStoreOrderFromCourier(id:string,client?:StoreClient) {
+  const work=(tx:StoreClient)=>transitionStoreOrderInTransaction(id,"returned",tx,true);
   return client?work(client):transaction(work);
 }
 

@@ -8,12 +8,14 @@ import type { AdminOrder } from '../src/lib/orders-api';
 const mocks = vi.hoisted(() => ({
   fetchAdminOrders: vi.fn(),
   updateOrderStatus: vi.fn(),
+  returnOrderFromCourier: vi.fn(),
   updateOrderDeliveryOutcome: vi.fn(),
   invalidateAll: vi.fn(),
 }));
 vi.mock('../src/lib/orders-api', () => ({
   fetchAdminOrders: mocks.fetchAdminOrders,
   updateOrderStatus: mocks.updateOrderStatus,
+  returnOrderFromCourier: mocks.returnOrderFromCourier,
   updateOrderDeliveryOutcome: mocks.updateOrderDeliveryOutcome,
 }));
 vi.mock('../src/lib/util', () => ({
@@ -96,8 +98,8 @@ describe('admin delivery confirmation', () => {
         ...(outcome === 'received' ? { status: 'completed' as const } : {}) };
       return current;
     });
-    mocks.updateOrderStatus.mockImplementation(async (_id: string, status: 'returned') => {
-      current = { ...current, status };
+    mocks.returnOrderFromCourier.mockImplementation(async (_id: string) => {
+      current = { ...current, status: 'returned' };
       return current;
     });
     vi.spyOn(window, 'confirm').mockReturnValue(true);
@@ -114,7 +116,8 @@ describe('admin delivery confirmation', () => {
 
     fireEvent.click(screen.getByTestId('button-courier-returned-42'));
     await waitFor(() => expect(current.status).toBe('returned'));
-    expect(mocks.updateOrderStatus).toHaveBeenCalledWith('42', 'returned');
+    expect(mocks.returnOrderFromCourier).toHaveBeenCalledWith('42');
+    expect(mocks.updateOrderStatus).not.toHaveBeenCalledWith('42', 'returned');
     await waitFor(() => expect(screen.queryByTestId('delivery-confirmation-42')).toBeNull());
     client.clear();
   });

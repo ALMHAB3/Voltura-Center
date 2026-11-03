@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, Loader2, Radio } from 'lucide-react';
 import { useLang, money, STATUS, PAYMENT } from '@/lib/i18n';
-import { fetchAdminOrders, updateOrderStatus, updateOrderDeliveryOutcome, type AdminOrder, type OrderStatus, type DeliveryOutcome } from '@/lib/orders-api';
+import { fetchAdminOrders, updateOrderStatus, returnOrderFromCourier, updateOrderDeliveryOutcome, type AdminOrder, type OrderStatus, type DeliveryOutcome } from '@/lib/orders-api';
 import { displayPhone } from '@/lib/phone';
 import { invalidateAll, inputCls, useDebounced } from '@/lib/util';
 
@@ -22,6 +22,10 @@ function OrderCard({ o }: { o: AdminOrder }) {
     mutationFn: (outcome: DeliveryOutcome) => updateOrderDeliveryOutcome(o.id, outcome),
     onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
   });
+  const courierReturn = useMutation({
+    mutationFn: () => returnOrderFromCourier(o.id),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ['admin-orders'] }); invalidateAll(qc); },
+  });
   // Rejections and returns use the database's one-time stock-restoration rules.
   const actions: { status: Next; label: string; tone: 'primary' | 'danger' }[] =
     o.status === 'pending' ? [
@@ -39,8 +43,8 @@ function OrderCard({ o }: { o: AdminOrder }) {
     m.mutate(a.status);
   };
   const markCourierReturn = () => {
-    if (!window.confirm(t('تأكيد رجوع الطلب من شركة التوصيل؟ ستُعاد الكميات إلى المخزون.', 'Confirm the order has returned from the delivery company? Its quantities will be restored to stock.'))) return;
-    m.mutate('returned');
+    if (!window.confirm(t('هل عاد الطرد فعلياً إلى المتجر؟ ستُعاد الكميات إلى المخزون.', 'Has the parcel physically returned to the store? Its quantities will be restored to stock.'))) return;
+    courierReturn.mutate();
   };
   const phone = displayPhone(o.phone);
   const row = (label: string, value: string, mono?: boolean) => (
@@ -125,10 +129,10 @@ function OrderCard({ o }: { o: AdminOrder }) {
                   {t('لم يستلم العميل الطلب', 'Customer did not receive it')}
                 </button>
                 {o.deliveryOutcome === 'not_received' && (
-                  <button disabled={m.isPending} onClick={markCourierReturn}
+                  <button disabled={m.isPending || courierReturn.isPending} onClick={markCourierReturn}
                     data-testid={`button-courier-returned-${o.id}`}
                     className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border border-destructive/40 px-5 text-sm font-bold text-destructive disabled:opacity-50">
-                    {m.isPending && m.variables === 'returned' && <Loader2 className="h-4 w-4 animate-spin" />}
+                    {courierReturn.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
                     {t('رجع إلى المتجر', 'Returned to Store')}
                   </button>
                 )}
@@ -137,6 +141,7 @@ function OrderCard({ o }: { o: AdminOrder }) {
             </div>
           ) : <p className="text-xs font-bold text-muted-foreground">{t('الحالة نهائية ولا يمكن تغييرها.', 'This is a final status and cannot be changed.')}</p>}
           {m.isError && <p className="text-destructive" role="alert">{t('تعذر تحديث الحالة. حدّث الصفحة وحاول مجدداً.', 'Could not update the status. Reload and try again.')}</p>}
+          {courierReturn.isError && <p className="text-destructive" role="alert">{t('تعذر تأكيد رجوع الطرد إلى المتجر.', 'Could not confirm the parcel returned to the store.')}</p>}
         </div>
       )}
     </li>

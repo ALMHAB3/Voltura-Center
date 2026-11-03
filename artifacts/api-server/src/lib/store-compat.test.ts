@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { pool } from "@workspace/db";
 import { removeProduct, saveProduct, storeProduct, storeProducts } from "./store-catalog";
-import { placeStoreOrder, transitionStoreOrder, updateDeliveryOutcome, queryStoreOrders, orderFingerprint, trackStoreOrders, storeOrderWhatsAppUrl } from "./store-orders";
+import { placeStoreOrder, transitionStoreOrder, returnStoreOrderFromCourier, updateDeliveryOutcome, queryStoreOrders, orderFingerprint, trackStoreOrders, storeOrderWhatsAppUrl } from "./store-orders";
 import { numericId } from "./store-db";
 import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse } from "@workspace/api-zod";
 
@@ -122,8 +122,10 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.equal(order.items[0].unitPrice,price);
       await transitionStoreOrder(order.id,"approved",client);
       await transitionStoreOrder(order.id,"shipped",client);
-      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"delivery_not_returned"});
+      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"courier_return_action_required"});
+      await assert.rejects(returnStoreOrderFromCourier(order.id,client),{code:"delivery_not_returned"});
       await assert.rejects(transitionStoreOrder(order.id,"completed",client),{code:"delivery_confirmation_required"});
+      await assert.rejects(transitionStoreOrder(order.id,"returned",client),{code:"courier_return_action_required"});
       const notReceived=await updateDeliveryOutcome(order.id,"not_received",client);
       assert.equal(notReceived.status,"shipped");
       assert.equal(notReceived.deliveryOutcome,"not_received");
@@ -158,7 +160,8 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       const retried=await updateDeliveryOutcome(adminOrder.id,"not_received",client);
       assert.deepEqual(retried.deliveryAttempts.map((attempt:any)=>attempt.outcome),["not_received","not_received"]);
       assert.equal(retried.deliveryAttempts[0].recordedAt,legacyAt);
-      await transitionStoreOrder(adminOrder.id,"returned",client);
+      await assert.rejects(transitionStoreOrder(adminOrder.id,"returned",client),{code:"courier_return_action_required"});
+      await returnStoreOrderFromCourier(adminOrder.id,client);
       assert.equal((await storeProduct(product.id,client)).stock,5);
     });
     await t.test("pending rejection and failed-delivery return restore stock exactly once",async()=>{
@@ -179,17 +182,20 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.ok(courierAdminOrder);
       await transitionStoreOrder(courierAdminOrder.id,"approved",client);
       await transitionStoreOrder(courierAdminOrder.id,"shipped",client);
-      await assert.rejects(transitionStoreOrder(courierAdminOrder.id,"returned",client),{code:"delivery_not_returned"});
+      await assert.rejects(transitionStoreOrder(courierAdminOrder.id,"returned",client),{code:"courier_return_action_required"});
+      await assert.rejects(returnStoreOrderFromCourier(courierAdminOrder.id,client),{code:"delivery_not_returned"});
       await updateDeliveryOutcome(courierAdminOrder.id,"not_received",client);
+      assert.equal((await storeProduct(product.id,client)).stock,4);
+      await assert.rejects(transitionStoreOrder(courierAdminOrder.id,"returned",client),{code:"courier_return_action_required"});
       assert.equal((await storeProduct(product.id,client)).stock,4);
       const allowedReturn=await client.query(`SELECT 1 FROM public.order_status_transitions
         WHERE from_status='shipped' AND to_status='refunded'`);
       assert.equal(allowedReturn.rowCount,1,"Apply supabase/03-order-return-transition.sql before enabling courier returns.");
-      const returned=await transitionStoreOrder(courierAdminOrder.id,"returned",client);
+      const returned=await returnStoreOrderFromCourier(courierAdminOrder.id,client);
       assert.ok(returned);
       assert.equal(returned.status,"returned");
       assert.equal((await storeProduct(product.id,client)).stock,5);
-      await transitionStoreOrder(courierAdminOrder.id,"returned",client);
+      await returnStoreOrderFromCourier(courierAdminOrder.id,client);
       assert.equal((await storeProduct(product.id,client)).stock,5);
     });
     await t.test("bank-transfer checkout remains available",async()=>{

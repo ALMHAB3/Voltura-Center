@@ -4,7 +4,7 @@ import rateLimit from "express-rate-limit";
 import { CreateOrderResponse, ListAdminOrdersResponse, TrackOrdersResponse, UpdateOrderDeliveryOutcomeBody, UpdateOrderDeliveryOutcomeResponse, UpdateOrderStatusResponse } from "@workspace/api-zod";
 import { requireAdmin } from "../middlewares/admin";
 import { numericId, StoreError } from "../lib/store-db";
-import { placeStoreOrder, trackStoreOrders, queryStoreOrders, transitionStoreOrder, updateDeliveryOutcome, storeOrderWhatsAppUrl } from "../lib/store-orders";
+import { placeStoreOrder, trackStoreOrders, queryStoreOrders, transitionStoreOrder, returnStoreOrderFromCourier, updateDeliveryOutcome, storeOrderWhatsAppUrl } from "../lib/store-orders";
 
 const router:IRouter=Router();
 const checkoutLimit=rateLimit({windowMs:3600000,limit:20,standardHeaders:"draft-8",legacyHeaders:false,message:{code:"rate_limited",error:"Too many requests."}});
@@ -44,6 +44,12 @@ router.patch("/admin/orders/:id",requireAdmin,async(req,res)=>{
   const parsed=z.object({status:z.enum(["approved","shipped","completed","returned","rejected"])}).safeParse(req.body);
   if(!numericId.test(String(req.params.id))||!parsed.success) throw new StoreError("invalid","Invalid order status.");
   res.set("Cache-Control","no-store").json(UpdateOrderStatusResponse.parse(await transitionStoreOrder(String(req.params.id),parsed.data.status)));
+});
+router.patch("/admin/orders/:id/courier-return",requireAdmin,async(req,res)=>{
+  if(!numericId.test(String(req.params.id))) throw new StoreError("invalid","Invalid order ID.");
+  res.set("Cache-Control","no-store").json(UpdateOrderStatusResponse.parse(
+    await returnStoreOrderFromCourier(String(req.params.id)),
+  ));
 });
 router.patch("/admin/orders/:id/delivery-outcome",requireAdmin,async(req,res)=>{
   const parsed=UpdateOrderDeliveryOutcomeBody.safeParse(req.body);

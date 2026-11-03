@@ -50,6 +50,8 @@ export const fetchAdminOrders = (status: string, q: string) => {
 };
 export const updateOrderStatus = (id: string, status: Exclude<OrderStatus, 'pending'>) =>
   customFetch<AdminOrder>(`/api/admin/orders/${id}`, { method: 'PATCH', headers: json, body: JSON.stringify({ status }) });
+export const returnOrderFromCourier = (id: string) =>
+  customFetch<AdminOrder>(`/api/admin/orders/${id}/courier-return`, { method: 'PATCH' });
 export const updateOrderDeliveryOutcome = (id: string, outcome: DeliveryOutcome) =>
   customFetch<AdminOrder>(`/api/admin/orders/${id}/delivery-outcome`, { method: 'PATCH', headers: json, body: JSON.stringify({ outcome }) });
 
