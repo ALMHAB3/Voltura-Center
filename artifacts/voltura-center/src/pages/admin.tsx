@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import { useQueryClient } from '@tanstack/react-query';
 import { Plus, Pencil, Trash2, X, RefreshCw, ChevronDown, Inbox, Radio } from 'lucide-react';
@@ -13,11 +13,14 @@ import {
   type Announcement,
 } from '@workspace/api-client-react';
 import { Gate } from '@/components/admin/admin-gate';
-import { ImageUploadField } from '@/components/admin/image-upload-field';
 import { OrdersPanel } from '@/components/admin/orders-panel';
 import { getProductUpdates } from '@/lib/product-updates';
 import { useLang, money, img } from '@/lib/i18n';
 import { btnDark, btnGhost, btnPrimary, inputCls, invalidateAll, useDebounced } from '@/lib/util';
+
+const ImageUploadField = lazy(() =>
+  import('@/components/admin/image-upload-field').then((module) => ({ default: module.ImageUploadField })),
+);
 
 
 /* ---------- shared ---------- */
@@ -324,7 +327,9 @@ export function AdminProductsPage() {
                 </select>
               </Field>
             </div>
-            <ImageUploadField value={f.imageUrl} onChange={(u) => setF((x) => ({ ...x, imageUrl: u }))} onBusy={setUploading} />
+            <Suspense fallback={<div className="skel h-28 rounded-2xl" role="status"><span className="sr-only">{t('جارٍ تحميل أدوات الصورة', 'Loading image tools')}</span></div>}>
+              <ImageUploadField value={f.imageUrl} onChange={(u) => setF((x) => ({ ...x, imageUrl: u }))} onBusy={setUploading} />
+            </Suspense>
             <div className="flex gap-4">
               <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.trending} onChange={(e) => setF((x) => ({ ...x, trending: e.target.checked }))} data-testid="checkbox-trending" /> {t('رائج', 'Trending')}</label>
               <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={f.featured} onChange={(e) => setF((x) => ({ ...x, featured: e.target.checked }))} data-testid="checkbox-featured" /> {t('مميز', 'Featured')}</label>
