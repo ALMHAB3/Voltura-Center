@@ -61,3 +61,8 @@ Thumbs.db
 /.replitignore
 /replit.md
 **/.replit-artifact/
+# Replit publishing requires the storefront and API service manifests in Git.
+!artifacts/voltura-center/.replit-artifact/
+!artifacts/voltura-center/.replit-artifact/artifact.toml
+!artifacts/api-server/.replit-artifact/
+!artifacts/api-server/.replit-artifact/artifact.toml

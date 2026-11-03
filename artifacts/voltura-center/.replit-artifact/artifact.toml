@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "Voltura Center"
+description = "The imported Voltura Center storefront, with its original product catalog, cart, checkout, order tracking, and administration screens."
+version = "1.0.0"
+id = "artifacts/voltura-center"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22437
+
+[services.development]
+run = "pnpm --filter @workspace/voltura-center run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/voltura-center", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/voltura-center/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22437"
+BASE_PATH = "/"
