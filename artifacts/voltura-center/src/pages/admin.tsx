@@ -8,7 +8,9 @@ import {
   useListAdminCategories, useCreateCategory, useUpdateCategory, useDeleteCategory,
   useListAdminBrands, useCreateBrand, useUpdateBrand, useDeleteBrand,
   useListAdminTags, useCreateTag, useUpdateTag, useDeleteTag,
+  useListAdminAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement,
   type Product,
+  type Announcement,
 } from '@workspace/api-client-react';
 import { Gate } from '@/components/admin/admin-gate';
 import { ImageUploadField } from '@/components/admin/image-upload-field';
@@ -33,11 +35,12 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-function ConfirmDelete({ label, onCancel, onConfirm, pending }: { label: string; onCancel: () => void; onConfirm: () => void; pending: boolean }) {
+function ConfirmDelete({ label, onCancel, onConfirm, pending, error }: { label: string; onCancel: () => void; onConfirm: () => void; pending: boolean; error?: string }) {
   const { t } = useLang();
   return (
     <Modal title={t('تأكيد الحذف', 'Confirm delete')} onClose={onCancel}>
       <p className="mb-5">{t('هل تريد حذف', 'Delete')} <b>{label}</b>{t('؟', '?')}</p>
+      {error && <p className="mb-4 text-sm text-destructive" role="alert">{error}</p>}
       <div className="flex gap-2">
         <button onClick={onConfirm} disabled={pending} className={`${btnDark} bg-destructive text-white`} data-testid="button-confirm-delete">{pending ? '...' : t('حذف', 'Delete')}</button>
         <button onClick={onCancel} className={btnGhost} data-testid="button-cancel-delete">{t('إلغاء', 'Cancel')}</button>
@@ -223,9 +226,9 @@ export function AdminTagsPage() {
 /* ---------- products ---------- */
 interface PForm {
   nameArabic: string; nameEnglish: string; descriptionArabic: string; descriptionEnglish: string; slug: string; sku: string;
-  categoryId: string; brandId: string; price: string; stock: string; imageUrl: string; trending: boolean; featured: boolean; tags: string[];
+  categoryId: string; brandId: string; price: string; discountPercent: string; stock: string; imageUrl: string; trending: boolean; featured: boolean; tags: string[];
 }
-const blank: PForm = { nameArabic: '', nameEnglish: '', descriptionArabic: '', descriptionEnglish: '', slug: '', sku: '', categoryId: '', brandId: '', price: '0', stock: '0', imageUrl: '', trending: false, featured: false, tags: [] };
+const blank: PForm = { nameArabic: '', nameEnglish: '', descriptionArabic: '', descriptionEnglish: '', slug: '', sku: '', categoryId: '', brandId: '', price: '0', discountPercent: '0', stock: '0', imageUrl: '', trending: false, featured: false, tags: [] };
 
 export function AdminProductsPage() {
   const { t, lang } = useLang();
@@ -244,7 +247,7 @@ export function AdminProductsPage() {
   const open = (p: Product | 'new') => {
     setErr('');
     setUploading(false);
-    setF(p === 'new' ? blank : { nameArabic: p.nameArabic, nameEnglish: p.nameEnglish, descriptionArabic: p.descriptionArabic, descriptionEnglish: p.descriptionEnglish, slug: p.slug, sku: p.sku, categoryId: p.categoryId ?? '', brandId: p.brandId ?? '', price: String(p.price), stock: String(p.stock), imageUrl: p.imageUrl ?? '', trending: p.trending, featured: p.featured, tags: p.tags });
+    setF(p === 'new' ? blank : { nameArabic: p.nameArabic, nameEnglish: p.nameEnglish, descriptionArabic: p.descriptionArabic, descriptionEnglish: p.descriptionEnglish, slug: p.slug, sku: p.sku, categoryId: p.categoryId ?? '', brandId: p.brandId ?? '', price: String(p.basePrice), discountPercent: String(p.discountPercent), stock: String(p.stock), imageUrl: p.imageUrl ?? '', trending: p.trending, featured: p.featured, tags: p.tags });
     setEditing(p);
   };
   const cbs = {
@@ -255,12 +258,13 @@ export function AdminProductsPage() {
     if (!f.nameArabic.trim() || !f.nameEnglish.trim() || !f.slug.trim() || !f.sku.trim()) return setErr(t('الاسمان والرابط ورمز SKU حقول مطلوبة', 'Both names, slug and SKU are required'));
     if (!f.categoryId) return setErr(t('اختر فئة للمنتج', 'Choose a product category'));
     if (!Number.isFinite(Number(f.price)) || Number(f.price) <= 0) return setErr(t('أدخل سعراً أكبر من صفر', 'Enter a positive price'));
+    if (!Number.isInteger(Number(f.discountPercent)) || Number(f.discountPercent) < 0 || Number(f.discountPercent) > 90) return setErr(t('أدخل خصماً صحيحاً من 0 إلى 90٪', 'Enter a whole discount from 0 to 90%'));
     if (uploading) return setErr(t('انتظر اكتمال رفع الصورة', 'Wait for the image upload to finish'));
     const url = f.imageUrl.trim();
     const data = {
       nameArabic: f.nameArabic.trim(), nameEnglish: f.nameEnglish.trim(), descriptionArabic: f.descriptionArabic, descriptionEnglish: f.descriptionEnglish,
       slug: f.slug.trim(), sku: f.sku.trim(), categoryId: f.categoryId || null, brandId: f.brandId || null,
-      price: Number(f.price), stock: Math.max(0, Math.round(Number(f.stock) || 0)),
+      price: Number(f.price), discountPercent: Number(f.discountPercent), stock: Math.max(0, Math.round(Number(f.stock) || 0)),
       imageUrl: url || null, trending: f.trending, featured: f.featured, tags: f.tags,
     };
     if (editing === 'new') create.mutate({ data }, cbs);
@@ -305,6 +309,7 @@ export function AdminProductsPage() {
               <Field label="Slug"><input className={inputCls} dir="ltr" value={f.slug} onChange={s('slug')} data-testid="input-slug" /></Field>
               <Field label="SKU"><input className={inputCls} dir="ltr" value={f.sku} onChange={s('sku')} data-testid="input-sku" /></Field>
               <Field label={t('السعر (د.ل)', 'Price (LYD)')}><input type="number" min={0.001} step="any" className={inputCls} value={f.price} onChange={s('price')} data-testid="input-price" /></Field>
+              <Field label={t('نسبة الخصم ٪', 'Discount (%)')}><input type="number" min={0} max={90} step={1} className={inputCls} value={f.discountPercent} onChange={s('discountPercent')} data-testid="input-discount-percent" /></Field>
               <Field label={t('المخزون', 'Stock')}><input type="number" min={0} className={inputCls} value={f.stock} onChange={s('stock')} data-testid="input-stock" /></Field>
               <Field label={t('الفئة', 'Category')}>
                 <select className={inputCls} value={f.categoryId} onChange={s('categoryId')} data-testid="select-category">
@@ -355,6 +360,170 @@ export function AdminOrdersPage() {
   return (
     <Gate title={t('الطلبات', 'Orders')}>
       <OrdersPanel />
+    </Gate>
+  );
+}
+
+/* ---------- announcements ticker ---------- */
+type AnnouncementDraft = {
+  messageArabic: string;
+  active: boolean;
+  sortOrder: string;
+};
+
+const emptyAnnouncementDraft: AnnouncementDraft = {
+  messageArabic: '',
+  active: true,
+  sortOrder: '0',
+};
+
+export function AdminAnnouncementsPage() {
+  const { t, lang } = useLang();
+  const queryClient = useQueryClient();
+  const announcements = useListAdminAnnouncements();
+  const create = useCreateAnnouncement();
+  const update = useUpdateAnnouncement();
+  const remove = useDeleteAnnouncement();
+  const [editing, setEditing] = useState<Announcement | 'new' | null>(null);
+  const [toDelete, setToDelete] = useState<Announcement | null>(null);
+  const [draft, setDraft] = useState<AnnouncementDraft>(emptyAnnouncementDraft);
+  const [error, setError] = useState('');
+
+  const openNew = () => {
+    setDraft(emptyAnnouncementDraft);
+    setError('');
+    setEditing('new');
+  };
+  const openEdit = (announcement: Announcement) => {
+    setDraft({
+      messageArabic: announcement.messageArabic,
+      active: announcement.active,
+      sortOrder: String(announcement.sortOrder),
+    });
+    setError('');
+    setEditing(announcement);
+  };
+  const afterChange = () => {
+    setEditing(null);
+    setToDelete(null);
+    setError('');
+    invalidateAll(queryClient);
+  };
+  const callbacks = {
+    onSuccess: afterChange,
+    onError: (cause: unknown) => setError(errMsg(cause, t('فشلت العملية', 'Operation failed'))),
+  };
+  const save = () => {
+    const payload = {
+      messageArabic: draft.messageArabic.trim(),
+      active: draft.active,
+      sortOrder: Number(draft.sortOrder),
+    };
+    if (!payload.messageArabic || !Number.isInteger(payload.sortOrder)
+      || payload.sortOrder < 0 || payload.sortOrder > 9999) {
+      setError(t('أدخل الرسالة ورقم ترتيب صحيحاً.', 'Enter a message and a valid sort order.'));
+      return;
+    }
+    setError('');
+    if (editing === 'new') create.mutate({ data: payload }, callbacks);
+    else if (editing) update.mutate({ id: editing.id, data: payload }, callbacks);
+  };
+
+  return (
+    <Gate title={t('شريط الإعلانات', 'Announcement ticker')}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          {t('أضف رسائل تظهر كشريط متحرك أعلى المتجر. الرسائل غير النشطة لن تظهر للزوار.', 'Add messages for the moving ticker at the top of the store. Inactive messages are hidden from visitors.')}
+        </p>
+        <button onClick={openNew} className={btnPrimary} data-testid="button-add-announcement">
+          <Plus size={16} /> {t('إضافة رسالة', 'Add message')}
+        </button>
+      </div>
+      {error && !editing && (
+        <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive" role="alert" data-testid="announcement-error">{error}</p>
+      )}
+      <ListState q={announcements} empty={!announcements.data?.length}>
+        <ul className="space-y-3" data-testid="announcement-list">
+          {announcements.data?.map((announcement) => (
+            <li key={announcement.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <p className="font-semibold" dir="rtl">{announcement.messageArabic}</p>
+                <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <span className={`rounded-full px-2.5 py-1 font-semibold ${announcement.active ? 'bg-primary/10 text-primary' : 'bg-muted text-muted-foreground'}`}>
+                    {announcement.active ? t('نشطة', 'Active') : t('متوقفة', 'Inactive')}
+                  </span>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
+                    {t('الترتيب', 'Order')}: {announcement.sortOrder}
+                  </span>
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button onClick={() => openEdit(announcement)} className={btnGhost} aria-label={t('تعديل الإعلان', 'Edit announcement')} data-testid={`button-edit-announcement-${announcement.id}`}>
+                  <Pencil size={16} /> {t('تعديل', 'Edit')}
+                </button>
+                <button onClick={() => { setError(''); setToDelete(announcement); }} className={`${btnGhost} text-destructive`} aria-label={t('حذف الإعلان', 'Delete announcement')} data-testid={`button-delete-announcement-${announcement.id}`}>
+                  <Trash2 size={16} /> {t('حذف', 'Delete')}
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ListState>
+
+      {editing && (
+        <Modal title={editing === 'new' ? t('رسالة جديدة', 'New announcement') : t('تعديل الرسالة', 'Edit announcement')} onClose={() => setEditing(null)}>
+          <form onSubmit={(event) => { event.preventDefault(); save(); }} className="space-y-3">
+            <Field label={t('الرسالة بالعربية', 'Arabic message')}>
+              <textarea
+                className={`${inputCls} min-h-20 py-2`}
+                maxLength={240}
+                value={draft.messageArabic}
+                onChange={(event) => setDraft((value) => ({ ...value, messageArabic: event.target.value }))}
+                dir="rtl"
+                required
+                data-testid="input-announcement-arabic"
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label={t('ترتيب الظهور', 'Display order')}>
+                <input
+                  type="number"
+                  min={0}
+                  max={9999}
+                  step={1}
+                  className={inputCls}
+                  value={draft.sortOrder}
+                  onChange={(event) => setDraft((value) => ({ ...value, sortOrder: event.target.value }))}
+                  required
+                  data-testid="input-announcement-order"
+                />
+              </Field>
+              <label className="flex cursor-pointer items-center gap-2 self-end pb-3 text-sm font-semibold">
+                <input
+                  type="checkbox"
+                  checked={draft.active}
+                  onChange={(event) => setDraft((value) => ({ ...value, active: event.target.checked }))}
+                  data-testid="checkbox-announcement-active"
+                />
+                {t('إظهار للزوار', 'Show to visitors')}
+              </label>
+            </div>
+            {error && <p className="text-sm text-destructive" role="alert" data-testid="announcement-form-error">{error}</p>}
+            <button type="submit" disabled={create.isPending || update.isPending} className={`${btnPrimary} w-full`} data-testid="button-save-announcement">
+              {create.isPending || update.isPending ? '...' : t('حفظ', 'Save')}
+            </button>
+          </form>
+        </Modal>
+      )}
+      {toDelete && (
+        <ConfirmDelete
+          label={lang === 'ar' ? toDelete.messageArabic : toDelete.messageEnglish}
+          pending={remove.isPending}
+          error={error}
+          onCancel={() => setToDelete(null)}
+          onConfirm={() => remove.mutate({ id: toDelete.id }, callbacks)}
+        />
+      )}
     </Gate>
   );
 }

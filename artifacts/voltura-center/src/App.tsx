@@ -23,6 +23,7 @@ import {
   AdminBrandsPage,
   AdminTagsPage,
   AdminOrdersPage,
+  AdminAnnouncementsPage,
 } from '@/pages/admin';
 
 const queryClient = new QueryClient();
@@ -66,6 +67,7 @@ function SupabaseProviderWithRoutes() {
               <Route path="/admin/categories" component={AdminCategoriesPage} />
               <Route path="/admin/brands" component={AdminBrandsPage} />
               <Route path="/admin/tags" component={AdminTagsPage} />
+              <Route path="/admin/announcements" component={AdminAnnouncementsPage} />
               <Route path="/admin/access" component={AdminAccessPage} />
               <Route path="/admin/orders" component={AdminOrdersPage} />
               <Route component={NotFound} />

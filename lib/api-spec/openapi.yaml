@@ -285,6 +285,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Tag"
+  /announcements:
+    get:
+      operationId: listAnnouncements
+      tags: [catalog]
+      summary: List active storefront announcements
+      responses:
+        "200":
+          description: Active announcements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Announcement"
   /orders:
     post:
       operationId: createOrder
@@ -830,6 +844,104 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/announcements:
+    get:
+      operationId: listAdminAnnouncements
+      tags: [admin]
+      summary: List storefront announcements for management
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Announcements
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Announcement"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createAnnouncement
+      tags: [admin]
+      summary: Create a storefront announcement
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementInput"
+      responses:
+        "201":
+          description: Created announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/announcements/{id}:
+    patch:
+      operationId: updateAnnouncement
+      tags: [admin]
+      summary: Update a storefront announcement
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnnouncementUpdate"
+      responses:
+        "200":
+          description: Updated announcement
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Announcement"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteAnnouncement
+      tags: [admin]
+      summary: Delete a storefront announcement
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Announcement deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /admin/orders:
     get:
       operationId: listAdminOrders
@@ -1094,6 +1206,30 @@ components:
         nameEnglish: { type: string, minLength: 1 }
         slug: { type: string, minLength: 1 }
         tagGroup: { type: string, minLength: 1 }
+    Announcement:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        messageArabic: { type: string }
+        messageEnglish: { type: string }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0 }
+      required: [id, messageArabic, messageEnglish, active, sortOrder]
+    AnnouncementInput:
+      type: object
+      properties:
+        messageArabic: { type: string, minLength: 1, maxLength: 240 }
+        messageEnglish: { type: string, minLength: 1, maxLength: 240 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999 }
+      required: [messageArabic, active, sortOrder]
+    AnnouncementUpdate:
+      type: object
+      properties:
+        messageArabic: { type: string, minLength: 1, maxLength: 240 }
+        messageEnglish: { type: string, minLength: 1, maxLength: 240 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999 }
     Product:
       type: object
       properties:
@@ -1110,7 +1246,12 @@ components:
         categoryNameEnglish: { type: ["string", "null"] }
         brandName: { type: ["string", "null"] }
         price: { type: number, minimum: 0 }
+        basePrice: { type: number, minimum: 0 }
+        discountPercent: { type: integer, minimum: 0, maximum: 90 }
         imageUrl: { type: ["string", "null"] }
+        imageUrls:
+          type: array
+          items: { type: string }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }
         featured: { type: boolean }
@@ -1118,7 +1259,7 @@ components:
           type: array
           items: { type: string }
         createdAt: { type: string, format: date-time }
-      required: [id, nameArabic, nameEnglish, descriptionArabic, descriptionEnglish, slug, sku, categoryId, brandId, categoryNameArabic, categoryNameEnglish, brandName, price, imageUrl, stock, trending, featured, tags, createdAt]
+      required: [id, nameArabic, nameEnglish, descriptionArabic, descriptionEnglish, slug, sku, categoryId, brandId, categoryNameArabic, categoryNameEnglish, brandName, price, basePrice, discountPercent, imageUrl, imageUrls, stock, trending, featured, tags, createdAt]
     ProductList:
       type: object
       properties:
@@ -1139,6 +1280,7 @@ components:
         categoryId: { type: ["string", "null"] }
         brandId: { type: ["string", "null"] }
         price: { type: number, exclusiveMinimum: 0 }
+        discountPercent: { type: integer, minimum: 0, maximum: 90, default: 0 }
         imageUrl: { type: ["string", "null"] }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }
@@ -1159,6 +1301,7 @@ components:
         categoryId: { type: ["string", "null"] }
         brandId: { type: ["string", "null"] }
         price: { type: number, exclusiveMinimum: 0 }
+        discountPercent: { type: integer, minimum: 0, maximum: 90 }
         imageUrl: { type: ["string", "null"] }
         stock: { type: integer, minimum: 0 }
         trending: { type: boolean }

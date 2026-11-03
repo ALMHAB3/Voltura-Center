@@ -1,127 +1,114 @@
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Truck, PackageSearch, CreditCard } from 'lucide-react';
+import { ArrowLeft, ArrowUpLeft, Truck, PackageSearch, CreditCard, Headphones, Keyboard, Mouse, Monitor, Gamepad2, LampDesk } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import { useListCategories, useListBrands, useListProducts } from '@workspace/api-client-react';
 import { Shell } from '@/components/shell';
 import { ProductGrid } from '@/components/product-card';
-import { useLang, WA_LINK } from '@/lib/i18n';
+import { WA_LINK } from '@/lib/i18n';
 import { btnDark, btnPrimary, useSeo } from '@/lib/util';
 
+const categoryIcons = [Headphones, Mouse, Keyboard, Gamepad2, LampDesk, Monitor];
+
 export default function Home() {
-  const { t, lang } = useLang();
-  useSeo(
-    t('الرئيسية', 'Home'),
-    t('فولتورا سنتر: وجهتك في ليبيا لملحقات الألعاب وتجهيزات المكتب. الدفع عند الاستلام.', 'Voltura Center: Libya\'s destination for gaming peripherals and desk setups. Cash on delivery.'),
-    `${window.location.origin}${import.meta.env.BASE_URL}images/hero.webp`,
-  );
+  useSeo('الرئيسية', 'فولتورا سنتر، وجهتك في ليبيا لملحقات الألعاب وتجهيزات المكتب. اطلب بسهولة وادفع بالدينار الليبي.', `${window.location.origin}${import.meta.env.BASE_URL}images/hero.webp`);
   const cats = useListCategories();
   const brands = useListBrands();
   const trending = useListProducts({ trending: true, limit: 8 });
   const featured = useListProducts({ sort: 'featured', limit: 4 });
-  const brandNames = brands.data?.map((b) => b.name) ?? ['Gravastar', 'YUNZII', 'Lian Li', 'ATK GEAR', 'FIFINE', 'ASUS', 'HyperX', 'Logitech'];
+  const brandNames = brands.data?.map((b) => b.name) ?? [];
 
   return (
     <Shell>
-      <section className="mx-auto max-w-6xl px-4 pt-4">
-        <div className="relative overflow-hidden rounded-[2rem] bg-foreground text-background">
-          <img src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" width={1400} height={1400} fetchPriority="high" className="absolute inset-0 h-full w-full object-cover opacity-45" />
-          <div className="absolute inset-0 bg-gradient-to-t from-foreground via-foreground/60 to-transparent md:bg-gradient-to-r rtl:md:bg-gradient-to-l" />
-          <div className="relative flex min-h-[28rem] flex-col justify-end gap-5 p-6 md:min-h-[34rem] md:max-w-2xl md:p-12">
-            <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-fit rounded-full bg-primary px-3 py-1 font-mono text-[11px] font-bold tracking-[0.25em] text-primary-foreground">
-              {t('التوصيل داخل ليبيا', 'DELIVERY ACROSS LIBYA')}
+      <section className="mx-auto max-w-6xl px-4 pt-4 md:pt-8">
+        <div className="home-hero relative isolate overflow-hidden rounded-[1.8rem] md:rounded-[2.5rem]">
+          <img src={`${import.meta.env.BASE_URL}images/hero.webp`} alt="" width={1400} height={1400} fetchPriority="high" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-[.22] mix-blend-multiply" />
+          <div className="absolute inset-0 -z-10 bg-gradient-to-t from-[#f5b09a]/70 via-transparent to-white/20" />
+          <div className="flex min-h-[31rem] flex-col items-center justify-center px-6 py-10 text-center md:min-h-[35rem] md:items-start md:px-16 md:text-right">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-5 rounded-full border border-white/80 bg-white/65 px-4 py-2 text-xs font-bold text-slate-700">
+              تشكيلتك تبدأ من هنا
             </motion.div>
-            <motion.h1 initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="font-display text-5xl font-bold leading-[1.05] md:text-7xl">
-              {t('طوّر', 'Level up')}
-              <span className="block text-primary">{t('مكتبك.', 'your desk.')}</span>
+            <motion.h1 initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: .08 }} className="font-display text-[2.75rem] font-bold leading-[1.12] tracking-tight text-[#171a20] md:max-w-2xl md:text-7xl">
+              مكتبك، بطريقتك.
+              <span className="block text-primary">أداء يليق بك.</span>
             </motion.h1>
-            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.25 }} className="max-w-md text-base text-background/75">
-              {t('سماعات وماوسات ولوحات مفاتيح وكل ما يكمّل تجهيزات ألعابك. اختر بثقة وادفع عند الاستلام.', 'Headsets, mice, keyboards and everything that completes your gaming setup. Choose with confidence and pay on delivery.')}
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: .2 }} className="mt-5 max-w-lg text-base leading-8 text-slate-700 md:text-lg">
+              كل ما تحتاجه لتجهيز مساحة لعب وعمل متكاملة، من العلامات التي تثق بها وبأسعار بالدينار الليبي.
             </motion.p>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.35 }} className="flex flex-wrap gap-3">
-              <Link href="/store" className={btnPrimary} data-testid="link-hero-store">
-                {t('تسوّق الآن', 'Shop now')} <ArrowUpRight size={18} className="rtl:-scale-x-100" />
+            <div className="mt-7 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+              <Link href="/store" className={`${btnPrimary} justify-center px-8`} data-testid="link-hero-store">
+                اكتشف التشكيلة <ArrowLeft size={18} />
               </Link>
-              <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className="inline-flex h-11 items-center gap-2 rounded-full border border-white/30 px-5 text-sm font-semibold" data-testid="link-hero-whatsapp">
-                <FaWhatsapp size={18} /> {t('اسألنا', 'Ask us')}
-              </a>
-            </motion.div>
+              <Link href="/store?sort=featured" className="inline-flex h-12 items-center justify-center rounded-full border border-white bg-white/80 px-7 text-sm font-bold shadow-sm transition hover:bg-white" data-testid="link-hero-featured">
+                العروض المختارة <ArrowUpLeft size={17} />
+              </Link>
+            </div>
+            <div className="mt-9 flex items-center gap-2 text-xs font-semibold text-slate-600">
+              <span className="h-1.5 w-8 rounded-full bg-primary" /><span className="h-1.5 w-1.5 rounded-full bg-slate-400/50" /><span className="h-1.5 w-1.5 rounded-full bg-slate-400/50" />
+              مختارات فولتورا سنتر
+            </div>
           </div>
+          <div className="absolute bottom-5 left-5 hidden h-20 w-20 rotate-12 items-center justify-center rounded-[1.6rem] bg-white/55 text-primary shadow-sm backdrop-blur md:flex"><Gamepad2 size={34} /></div>
         </div>
       </section>
 
-      <div className="mt-8 overflow-hidden border-y border-border py-4" dir="ltr" aria-label="brands">
-        <div className="marquee-track gap-10">
-          {[...brandNames, ...brandNames, ...brandNames, ...brandNames].map((b, i) => (
-            <span key={i} className="flex items-center gap-10 font-display text-2xl font-bold text-foreground/30">
-              {b} <span className="h-2 w-2 rotate-45 bg-primary" />
-            </span>
-          ))}
+      <section className="mx-auto mt-12 max-w-6xl px-4 md:mt-16">
+        <div className="mb-5 flex items-end justify-between border-b border-border pb-4">
+          <div><span className="mb-2 block h-1 w-8 rounded-full bg-primary" /><h2 className="font-display text-2xl font-semibold md:text-3xl">الأقسام</h2><p className="mt-1 text-sm text-muted-foreground">تسوّق حسب القسم</p></div>
+          <Link href="/store" className="mb-1 flex items-center gap-1 text-sm font-bold text-primary">كل المنتجات <ArrowLeft size={16} /></Link>
         </div>
-      </div>
-
-      <section className="mx-auto mt-14 max-w-6xl px-4">
-        <div className="mb-5 flex items-end justify-between">
-          <h2 className="font-display text-2xl font-bold md:text-4xl">{t('تسوّق حسب الفئة', 'Shop by category')}</h2>
-          <Link href="/store" className="text-sm font-semibold underline underline-offset-4" data-testid="link-all-products">{t('الكل', 'All')}</Link>
-        </div>
-        <div className="grid grid-cols-2 gap-2.5 md:grid-cols-5">
-          {cats.isLoading && Array.from({ length: 10 }).map((_, i) => <div key={i} className="skel h-20" />)}
-          {cats.isError && <button onClick={() => cats.refetch()} className={btnDark} data-testid="button-retry-categories">{t('إعادة المحاولة', 'Retry')}</button>}
-          {cats.data?.map((c, i) => (
-            <Link
-              key={c.id}
-              href={`/store?category=${c.id}`}
-              data-testid={`link-category-${c.slug}`}
-              className="group relative flex h-20 items-end justify-between overflow-hidden rounded-2xl border border-card-border bg-card p-3 transition hover:-translate-y-0.5 hover:border-foreground"
-            >
-              <span className="font-semibold">{lang === 'ar' ? c.nameArabic : c.nameEnglish}</span>
-              <span className="font-mono text-xs text-muted-foreground transition group-hover:text-accent">{String(i + 1).padStart(2, '0')}</span>
-            </Link>
-          ))}
+        <div className="no-scrollbar flex gap-3 overflow-x-auto pb-2">
+          {cats.isLoading && Array.from({ length: 5 }).map((_, i) => <div key={i} className="skel h-36 min-w-[8.5rem] flex-1" />)}
+          {cats.isError && <button onClick={() => cats.refetch()} className={btnDark}>تعذّر تحميل الأقسام — أعد المحاولة</button>}
+          {cats.data?.map((category, i) => {
+            const Icon = categoryIcons[i % categoryIcons.length];
+            return <Link key={category.id} href={`/store?category=${category.id}`} data-testid={`link-category-${category.slug}`} className="group flex min-w-[8.5rem] flex-1 flex-col items-center justify-center gap-4 rounded-2xl border border-card-border bg-card p-4 shadow-sm transition hover:-translate-y-1 hover:border-primary/40">
+              <Icon size={39} strokeWidth={1.5} className="text-foreground transition group-hover:text-primary" />
+              <span className="text-center text-sm font-semibold">{category.nameArabic}</span>
+            </Link>;
+          })}
         </div>
       </section>
 
-      <section className="mx-auto mt-14 max-w-6xl px-4" data-testid="section-trending">
-        <h2 className="mb-5 font-display text-2xl font-bold md:text-4xl">{t('الأكثر رواجاً', 'Trending now')}</h2>
+      {brandNames.length > 0 && <div className="mt-12 overflow-hidden border-y border-border bg-white/50 py-4" dir="ltr" aria-label="العلامات التجارية">
+        <div className="marquee-track gap-12">{[...brandNames, ...brandNames, ...brandNames, ...brandNames].map((brand, i) => <span key={`${brand}-${i}`} className="flex items-center gap-12 font-display text-xl font-semibold text-foreground/55">{brand}<span className="h-1.5 w-1.5 rounded-full bg-primary" /></span>)}</div>
+      </div>}
+
+      <section className="mx-auto mt-12 max-w-6xl px-4 md:mt-16" data-testid="section-trending">
+        <SectionHeading title="الأكثر رواجاً" subtitle="اختيارات مميزة من مجتمع فولتورا" href="/store?trending=true" />
         <ProductGrid items={trending.data?.items} isLoading={trending.isLoading} isError={trending.isError} refetch={trending.refetch} />
       </section>
 
-      <section className="mx-auto mt-16 max-w-6xl px-4" data-testid="section-staff-picks">
-        <h2 className="mb-5 font-display text-2xl font-bold md:text-4xl">{t('مختارات الفريق', 'Staff picks')}</h2>
+      <section className="mx-auto mt-14 max-w-6xl px-4 md:mt-20" data-testid="section-staff-picks">
+        <SectionHeading title="وصل حديثاً" subtitle="إصدارات جديدة تستحق مكاناً على مكتبك" href="/store?sort=newest" />
         <ProductGrid items={featured.data?.items} isLoading={featured.isLoading} isError={featured.isError} refetch={featured.refetch} />
       </section>
 
-      <section className="mx-auto mt-16 max-w-6xl px-4">
-        <div className="grid gap-px overflow-hidden rounded-[2rem] bg-border md:grid-cols-[1.4fr_1fr_1fr]">
+      <section className="mx-auto mt-14 max-w-6xl px-4">
+        <div className="grid gap-3 md:grid-cols-3">
           {[
-            { i: Truck, n: '01', a: 'توصيل إلى باب بيتك', b: 'Delivery to your door', ad: 'اطلب من مكانك وسنوصل طلبك إلى منطقتك.', bd: 'Order from wherever you are and we deliver to your area.' },
-            { i: PackageSearch, n: '02', a: 'تتبع طلبك بسهولة', b: 'Track your order easily', ad: 'بدون حساب. استخدم رقم التتبع أو رقم هاتفك لمعرفة حالة طلبك.', bd: 'No account needed. Use your tracking ID or phone number to see your order status.' },
-            { i: CreditCard, n: '03', a: 'الدفع كما تفضّل', b: 'Pay your way', ad: 'ادفع نقداً عند الاستلام أو بالتحويل المصرفي.', bd: 'Pay cash on delivery or by bank transfer.' },
-          ].map((f) => (
-            <div key={f.n} className="bg-card p-6">
-              <div className="flex items-center justify-between">
-                <f.i size={24} />
-                <span className="font-mono text-xs text-accent">{f.n}</span>
-              </div>
-              <h3 className="mt-6 font-display text-lg font-bold">{t(f.a, f.b)}</h3>
-              <p className="mt-1.5 text-sm text-muted-foreground">{t(f.ad, f.bd)}</p>
-            </div>
-          ))}
+            { icon: Truck, title: 'توصيل إلى باب بيتك', text: 'اطلب من مكانك وسنوصل طلبك إلى منطقتك.' },
+            { icon: PackageSearch, title: 'تتبّع طلبك بسهولة', text: 'من دون حساب؛ استخدم رقم هاتفك أو رقم الطلب.' },
+            { icon: CreditCard, title: 'الدفع كما تفضّل', text: 'ادفع نقداً عند الاستلام أو بالتحويل المصرفي.' },
+          ].map(({ icon: Icon, title, text }, i) => <article key={title} className="rounded-2xl border border-card-border bg-card p-5 shadow-sm">
+            <div className="flex items-center justify-between"><Icon size={25} className="text-primary" /><span className="font-mono text-xs text-muted-foreground">0{i + 1}</span></div>
+            <h3 className="mt-6 font-display text-lg font-bold">{title}</h3><p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
+          </article>)}
         </div>
       </section>
-
-      <section className="mx-auto mt-16 max-w-6xl px-4">
-        <div className="flex flex-col items-start justify-between gap-5 rounded-[2rem] bg-primary p-8 text-primary-foreground md:flex-row md:items-center">
-          <div>
-            <h2 className="font-display text-3xl font-bold md:text-4xl">{t('محتار بين خيارين؟', 'Torn between two?')}</h2>
-            <p className="mt-1 opacity-75">{t('راسلنا على واتساب ونساعدك تختار الأنسب لميزانيتك.', 'Message us on WhatsApp and we will help you choose the best fit for your budget.')}</p>
-          </div>
-          <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={btnDark} data-testid="link-cta-whatsapp">
-            <FaWhatsapp size={18} /> {t('تواصل عبر واتساب', 'Chat on WhatsApp')}
-          </a>
+      <section className="mx-auto mt-12 max-w-6xl px-4 md:mt-16">
+        <div className="flex flex-col items-start justify-between gap-5 rounded-[1.8rem] bg-[#1d222b] p-7 text-white md:flex-row md:items-center md:px-10">
+          <div><h2 className="font-display text-2xl font-bold md:text-3xl">تحتاج مساعدة في الاختيار؟</h2><p className="mt-2 text-sm leading-6 text-white/65">فريقنا يساعدك في اختيار القطعة المناسبة لتجهيزتك وميزانيتك.</p></div>
+          <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={`${btnPrimary} shrink-0`} data-testid="link-cta-whatsapp"><FaWhatsapp size={18} /> تواصل عبر واتساب</a>
         </div>
       </section>
     </Shell>
   );
+}
+
+function SectionHeading({ title, subtitle, href }: { title: string; subtitle: string; href: string }) {
+  return <div className="mb-5 flex items-end justify-between border-b border-border pb-4">
+    <div><span className="mb-2 block h-1 w-8 rounded-full bg-primary" /><h2 className="font-display text-2xl font-semibold md:text-3xl">{title}</h2><p className="mt-1 text-sm text-muted-foreground">{subtitle}</p></div>
+    <Link href={href} className="mb-1 flex items-center gap-1 text-sm font-bold text-primary">اكتشف المزيد <ArrowLeft size={16} /></Link>
+  </div>;
 }

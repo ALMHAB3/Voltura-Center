@@ -274,6 +274,11 @@ export const ListProductsQueryParams = zod.object({
 
 export const listProductsResponseItemsItemPriceMin = 0;
 
+export const listProductsResponseItemsItemBasePriceMin = 0;
+
+export const listProductsResponseItemsItemDiscountPercentMin = 0;
+export const listProductsResponseItemsItemDiscountPercentMax = 90;
+
 export const listProductsResponseItemsItemStockMin = 0;
 
 
@@ -293,7 +298,10 @@ export const ListProductsResponse = zod.object({
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
   "price": zod.number().min(listProductsResponseItemsItemPriceMin),
+  "basePrice": zod.number().min(listProductsResponseItemsItemBasePriceMin),
+  "discountPercent": zod.number().int().min(listProductsResponseItemsItemDiscountPercentMin).max(listProductsResponseItemsItemDiscountPercentMax),
   "imageUrl": zod.string().nullable(),
+  "imageUrls": zod.array(zod.string()),
   "stock": zod.number().int().min(listProductsResponseItemsItemStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
@@ -313,6 +321,11 @@ export const GetProductParams = zod.object({
 
 export const getProductResponsePriceMin = 0;
 
+export const getProductResponseBasePriceMin = 0;
+
+export const getProductResponseDiscountPercentMin = 0;
+export const getProductResponseDiscountPercentMax = 90;
+
 export const getProductResponseStockMin = 0;
 
 
@@ -331,7 +344,10 @@ export const GetProductResponse = zod.object({
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
   "price": zod.number().min(getProductResponsePriceMin),
+  "basePrice": zod.number().min(getProductResponseBasePriceMin),
+  "discountPercent": zod.number().int().min(getProductResponseDiscountPercentMin).max(getProductResponseDiscountPercentMax),
   "imageUrl": zod.string().nullable(),
+  "imageUrls": zod.array(zod.string()),
   "stock": zod.number().int().min(getProductResponseStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
@@ -375,6 +391,23 @@ export const ListTagsResponseItem = zod.object({
   "tagGroup": zod.string()
 })
 export const ListTagsResponse = zod.array(ListTagsResponseItem)
+
+
+/**
+ * @summary List active storefront announcements
+ */
+export const listAnnouncementsResponseSortOrderMin = 0;
+
+
+
+export const ListAnnouncementsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "messageArabic": zod.string(),
+  "messageEnglish": zod.string(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(listAnnouncementsResponseSortOrderMin)
+})
+export const ListAnnouncementsResponse = zod.array(ListAnnouncementsResponseItem)
 
 
 /**
@@ -577,6 +610,11 @@ export const ListAdminProductsQueryParams = zod.object({
 
 export const listAdminProductsResponseItemsItemPriceMin = 0;
 
+export const listAdminProductsResponseItemsItemBasePriceMin = 0;
+
+export const listAdminProductsResponseItemsItemDiscountPercentMin = 0;
+export const listAdminProductsResponseItemsItemDiscountPercentMax = 90;
+
 export const listAdminProductsResponseItemsItemStockMin = 0;
 
 
@@ -596,7 +634,10 @@ export const ListAdminProductsResponse = zod.object({
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
   "price": zod.number().min(listAdminProductsResponseItemsItemPriceMin),
+  "basePrice": zod.number().min(listAdminProductsResponseItemsItemBasePriceMin),
+  "discountPercent": zod.number().int().min(listAdminProductsResponseItemsItemDiscountPercentMin).max(listAdminProductsResponseItemsItemDiscountPercentMax),
   "imageUrl": zod.string().nullable(),
+  "imageUrls": zod.array(zod.string()),
   "stock": zod.number().int().min(listAdminProductsResponseItemsItemStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
@@ -616,6 +657,10 @@ export const ListAdminProductsResponse = zod.object({
 
 export const createProductBodyPriceExclusiveMin = 0;
 
+export const createProductBodyDiscountPercentDefault = 0;
+export const createProductBodyDiscountPercentMin = 0;
+export const createProductBodyDiscountPercentMax = 90;
+
 export const createProductBodyStockMin = 0;
 
 
@@ -630,6 +675,7 @@ export const CreateProductBody = zod.object({
   "categoryId": zod.string().nullish(),
   "brandId": zod.string().nullish(),
   "price": zod.number().gt(createProductBodyPriceExclusiveMin),
+  "discountPercent": zod.number().int().min(createProductBodyDiscountPercentMin).max(createProductBodyDiscountPercentMax).default(createProductBodyDiscountPercentDefault),
   "imageUrl": zod.string().nullish(),
   "stock": zod.number().int().min(createProductBodyStockMin),
   "trending": zod.boolean().optional(),
@@ -638,6 +684,11 @@ export const CreateProductBody = zod.object({
 })
 
 export const createProductResponsePriceMin = 0;
+
+export const createProductResponseBasePriceMin = 0;
+
+export const createProductResponseDiscountPercentMin = 0;
+export const createProductResponseDiscountPercentMax = 90;
 
 export const createProductResponseStockMin = 0;
 
@@ -657,7 +708,10 @@ export const CreateProductResponse = zod.object({
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
   "price": zod.number().min(createProductResponsePriceMin),
+  "basePrice": zod.number().min(createProductResponseBasePriceMin),
+  "discountPercent": zod.number().int().min(createProductResponseDiscountPercentMin).max(createProductResponseDiscountPercentMax),
   "imageUrl": zod.string().nullable(),
+  "imageUrls": zod.array(zod.string()),
   "stock": zod.number().int().min(createProductResponseStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
@@ -679,6 +733,9 @@ export const UpdateProductParams = zod.object({
 
 export const updateProductBodyPriceExclusiveMin = 0;
 
+export const updateProductBodyDiscountPercentMin = 0;
+export const updateProductBodyDiscountPercentMax = 90;
+
 export const updateProductBodyStockMin = 0;
 
 
@@ -693,6 +750,7 @@ export const UpdateProductBody = zod.object({
   "categoryId": zod.string().nullish(),
   "brandId": zod.string().nullish(),
   "price": zod.number().gt(updateProductBodyPriceExclusiveMin).optional(),
+  "discountPercent": zod.number().int().min(updateProductBodyDiscountPercentMin).max(updateProductBodyDiscountPercentMax).optional(),
   "imageUrl": zod.string().nullish(),
   "stock": zod.number().int().min(updateProductBodyStockMin).optional(),
   "trending": zod.boolean().optional(),
@@ -701,6 +759,11 @@ export const UpdateProductBody = zod.object({
 })
 
 export const updateProductResponsePriceMin = 0;
+
+export const updateProductResponseBasePriceMin = 0;
+
+export const updateProductResponseDiscountPercentMin = 0;
+export const updateProductResponseDiscountPercentMax = 90;
 
 export const updateProductResponseStockMin = 0;
 
@@ -720,7 +783,10 @@ export const UpdateProductResponse = zod.object({
   "categoryNameEnglish": zod.string().nullable(),
   "brandName": zod.string().nullable(),
   "price": zod.number().min(updateProductResponsePriceMin),
+  "basePrice": zod.number().min(updateProductResponseBasePriceMin),
+  "discountPercent": zod.number().int().min(updateProductResponseDiscountPercentMin).max(updateProductResponseDiscountPercentMax),
   "imageUrl": zod.string().nullable(),
+  "imageUrls": zod.array(zod.string()),
   "stock": zod.number().int().min(updateProductResponseStockMin),
   "trending": zod.boolean(),
   "featured": zod.boolean(),
@@ -956,6 +1022,101 @@ export const DeleteTagParams = zod.object({
 })
 
 export const DeleteTagResponse = zod.void()
+
+
+/**
+ * @summary List storefront announcements for management
+ */
+export const listAdminAnnouncementsResponseSortOrderMin = 0;
+
+
+
+export const ListAdminAnnouncementsResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "messageArabic": zod.string(),
+  "messageEnglish": zod.string(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(listAdminAnnouncementsResponseSortOrderMin)
+})
+export const ListAdminAnnouncementsResponse = zod.array(ListAdminAnnouncementsResponseItem)
+
+
+/**
+ * @summary Create a storefront announcement
+ */
+export const createAnnouncementBodyMessageArabicMax = 240;
+
+export const createAnnouncementBodyMessageEnglishMax = 240;
+
+export const createAnnouncementBodySortOrderMin = 0;
+export const createAnnouncementBodySortOrderMax = 9999;
+
+
+
+export const CreateAnnouncementBody = zod.object({
+  "messageArabic": zod.string().min(1).max(createAnnouncementBodyMessageArabicMax),
+  "messageEnglish": zod.string().min(1).max(createAnnouncementBodyMessageEnglishMax).optional(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(createAnnouncementBodySortOrderMin).max(createAnnouncementBodySortOrderMax)
+})
+
+export const createAnnouncementResponseSortOrderMin = 0;
+
+
+
+export const CreateAnnouncementResponse = zod.object({
+  "id": zod.string().uuid(),
+  "messageArabic": zod.string(),
+  "messageEnglish": zod.string(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(createAnnouncementResponseSortOrderMin)
+})
+
+
+/**
+ * @summary Update a storefront announcement
+ */
+export const UpdateAnnouncementParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateAnnouncementBodyMessageArabicMax = 240;
+
+export const updateAnnouncementBodyMessageEnglishMax = 240;
+
+export const updateAnnouncementBodySortOrderMin = 0;
+export const updateAnnouncementBodySortOrderMax = 9999;
+
+
+
+export const UpdateAnnouncementBody = zod.object({
+  "messageArabic": zod.string().min(1).max(updateAnnouncementBodyMessageArabicMax).optional(),
+  "messageEnglish": zod.string().min(1).max(updateAnnouncementBodyMessageEnglishMax).optional(),
+  "active": zod.boolean().optional(),
+  "sortOrder": zod.number().int().min(updateAnnouncementBodySortOrderMin).max(updateAnnouncementBodySortOrderMax).optional()
+})
+
+export const updateAnnouncementResponseSortOrderMin = 0;
+
+
+
+export const UpdateAnnouncementResponse = zod.object({
+  "id": zod.string().uuid(),
+  "messageArabic": zod.string(),
+  "messageEnglish": zod.string(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(updateAnnouncementResponseSortOrderMin)
+})
+
+
+/**
+ * @summary Delete a storefront announcement
+ */
+export const DeleteAnnouncementParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteAnnouncementResponse = zod.void()
 
 
 /**

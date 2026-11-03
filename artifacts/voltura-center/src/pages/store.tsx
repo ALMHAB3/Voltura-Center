@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
-import { listProducts, getListProductsQueryKey } from '@workspace/api-client-react';
+import { listProducts, getListProductsQueryKey, useListCategories } from '@workspace/api-client-react';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { Shell, PageTitle } from '@/components/shell';
 import { ProductGrid } from '@/components/product-card';
@@ -12,15 +12,17 @@ type SortKey = 'featured' | 'price-asc' | 'price-desc' | 'newest';
 
 export default function StorePage() {
   const { t } = useLang();
+  const categories = useListCategories();
   useSeo(t('المتجر', 'Store'), t('تصفح سماعات وماوسات وكيبوردات وملحقات الألعاب بالأسعار بالدينار الليبي.', 'Browse gaming headsets, mice, keyboards and accessories, priced in Libyan dinars.'));
   const initial = new URLSearchParams(window.location.search);
   const [q, setQ] = useState(initial.get('q') ?? '');
   const dq = useDebounced(q.trim());
   const [filters, setFilters] = useState<Filters>(() => ({
     ...emptyFilters,
-    categoryIds: initial.get('category') ? [initial.get('category') as string] : [],
+    categoryIds: initial.getAll('categoryIds').length ? initial.getAll('categoryIds') : initial.get('category') ? [initial.get('category') as string] : [],
+    trending: initial.get('trending') === 'true',
   }));
-  const [sort, setSort] = useState<SortKey>('featured');
+  const [sort, setSort] = useState<SortKey>((initial.get('sort') as SortKey) || 'featured');
   const [open, setOpen] = useState(false);
 
   const params = useMemo(() => toParams(filters, { q: dq, sort, limit:12 }), [filters, dq, sort]);
@@ -39,9 +41,9 @@ export default function StorePage() {
 
   return (
     <Shell>
-      <PageTitle eyebrow={t('الكتالوج', 'CATALOG')} title={t('المتجر', 'The Store')} />
+      <PageTitle eyebrow={t('تسوّق حسب القسم', 'CATALOG')} title={t('المتجر', 'The Store')} sub="ابحث عن القطعة التي تكمل تجهيزتك." />
       <div className="mx-auto max-w-6xl px-4">
-        <div className="sticky top-16 z-30 -mx-4 flex gap-2 bg-background/90 px-4 py-3 backdrop-blur">
+        <div className="sticky top-16 z-30 -mx-4 flex gap-2 rounded-b-2xl bg-background/95 px-4 py-3 backdrop-blur md:top-[4rem]">
           <div className="relative flex-1">
             <Search size={17} className="absolute start-3.5 top-3.5 text-muted-foreground" />
             <input
@@ -50,7 +52,7 @@ export default function StorePage() {
               onChange={(e) => {
                 setQ(e.target.value);
               }}
-              placeholder={t('ابحث عن سماعة، ماوس...', 'Search headset, mouse...')}
+              placeholder={t('ابحث عن منتج', 'Search products')}
               className={`${inputCls} ps-10`}
               data-testid="input-search"
             />
@@ -66,9 +68,17 @@ export default function StorePage() {
             {n > 0 && <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 font-mono text-[11px] text-primary-foreground">{n}</span>}
           </button>
         </div>
+        {n > 0 && <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-bold">الفلاتر النشطة:</span>
+          {filters.categoryIds.map((id) => <span key={id} className="rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 font-semibold text-primary">{categories.data?.find((category) => category.id === id)?.nameArabic ?? 'قسم'}</span>)}
+          {filters.inStock && <span className="rounded-full border border-border bg-card px-3 py-1.5">المتوفر فقط</span>}
+          {filters.trending && <span className="rounded-full border border-border bg-card px-3 py-1.5">الأكثر رواجاً</span>}
+          {(filters.brandIds.length > 0 || filters.tags.length > 0 || filters.minPrice > 0 || filters.maxPrice < 5000) && <span className="rounded-full border border-border bg-card px-3 py-1.5">{n} فلاتر</span>}
+          <button onClick={() => setFilters(emptyFilters)} className="font-bold text-muted-foreground underline underline-offset-4">مسح الكل</button>
+        </div>}
         <div className="mb-4 flex items-center justify-between gap-3 text-sm">
           <span className="text-muted-foreground" data-testid="text-result-count">
-            {list.data ? t(`${total} منتج`, `${total} products`) : '...'}
+            {list.data ? `${total.toLocaleString('ar')} منتج` : 'جارٍ تحميل المنتجات…'}
           </span>
           <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} className="h-9 cursor-pointer rounded-full border border-input bg-card px-3 text-sm font-semibold" data-testid="select-sort">
             <option value="featured">{t('المميز', 'Featured')}</option>

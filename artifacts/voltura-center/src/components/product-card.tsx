@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { Check, Plus, Gamepad2, Flame, RefreshCw, SearchX } from 'lucide-react';
+import { Check, Gamepad2, Flame, RefreshCw, SearchX, ShoppingCart } from 'lucide-react';
 import type { Product } from '@workspace/api-client-react';
 import { useLang, money, img } from '@/lib/i18n';
 import { useCart } from '@/lib/cart';
@@ -11,12 +11,12 @@ export function ProductImage({ p, className = '' }: { p: Pick<Product, 'imageUrl
   const { lang } = useLang();
   const src = img(p.imageUrl);
   return (
-    <div className={`relative overflow-hidden bg-foreground ${className}`}>
+    <div className={`relative overflow-hidden bg-white ${className}`}>
       {src ? (
         <img src={src} alt={lang === 'ar' ? p.nameArabic : p.nameEnglish} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-primary/60">
-          <Gamepad2 size={48} />
+        <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+          <Gamepad2 size={48} strokeWidth={1.3} />
         </div>
       )}
     </div>
@@ -38,17 +38,14 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.04 }}
-      className="group flex flex-col overflow-hidden rounded-3xl border border-card-border bg-card"
+      className="store-card group flex flex-col overflow-hidden rounded-[1.35rem] border border-card-border bg-card"
       data-testid={`card-product-${p.id}`}
     >
       <Link href={`/product/${p.id}`} className="relative block" data-testid={`link-product-${p.id}`}>
         <ProductImage p={p} className="aspect-square" />
         <div className="absolute start-2.5 top-2.5 flex flex-col gap-1.5">
-          {p.trending && (
-            <span className="flex items-center gap-1 rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-white">
-              <Flame size={11} /> {t('رائج', 'Trending')}
-            </span>
-          )}
+          {p.discountPercent > 0 && <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-white">-{p.discountPercent}%</span>}
+          {p.trending && !p.discountPercent && <span className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-white"><Flame size={11} /> رائج</span>}
           {out && <span className="rounded-full bg-background px-2.5 py-1 text-[10px] font-bold">{t('نفد', 'Sold out')}</span>}
           {!out && p.stock <= 5 && (
             <span className="rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-primary-foreground">
@@ -57,26 +54,31 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
           )}
         </div>
       </Link>
-      <div className="flex flex-1 flex-col gap-1 p-3.5">
-        <div className="font-mono text-[10px] tracking-widest text-muted-foreground">{p.brandName ?? p.sku}</div>
-        <Link href={`/product/${p.id}`} className="line-clamp-2 min-h-[2.6em] text-sm font-semibold leading-snug">
-          {lang === 'ar' ? p.nameArabic : p.nameEnglish}
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <span className="w-fit rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">{p.categoryNameArabic || 'إكسسوارات'}</span>
+        <Link href={`/product/${p.id}`} className="line-clamp-2 min-h-[2.7em] text-[13px] font-bold leading-[1.4]">
+          {p.nameEnglish || p.nameArabic}
         </Link>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-          <span className="font-display text-base font-bold" data-testid={`text-price-${p.id}`}>{money(p.price, lang)}</span>
+        <div className="mt-auto flex items-baseline justify-between gap-1 pt-2">
+          <span className="font-display text-sm font-bold md:text-base" data-testid={`text-price-${p.id}`}>{money(p.price, lang)}</span>
+          {p.discountPercent > 0 && <span className="text-[11px] text-destructive line-through">{money(p.basePrice, lang)}</span>}
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-1">
+          <span className={`flex items-center gap-1 text-[10px] font-bold ${out ? 'text-destructive' : 'text-emerald-700'}`}>{!out && <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />}{out ? 'نفد المخزون' : 'متوفر'}</span>
           <button
             onClick={onAdd}
             disabled={out}
-            aria-label={t('أضف للسلة', 'Add to cart')}
+            aria-label="أضف إلى السلة"
             data-testid={`button-add-${p.id}`}
-            className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-primary text-primary-foreground transition active:scale-90 disabled:opacity-30"
+            className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-primary px-2 text-[11px] font-bold text-primary-foreground transition active:scale-[.98] disabled:opacity-40 sm:max-w-[9rem] sm:text-xs"
           >
             <motion.span key={flash ?? 'idle'} initial={{ scale: 0.4, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}>
-              {flash === 'added' ? <Check size={18} /> : <Plus size={18} />}
+              {flash === 'added' ? <Check size={15} /> : <ShoppingCart size={14} />}
             </motion.span>
+            <span>{flash === 'added' ? 'أضيفت' : 'أضف للسلة'}</span>
           </button>
         </div>
-        {flash === 'limit' && <div className="text-[11px] text-accent">{t('وصلت للحد المتاح', 'Stock limit reached')}</div>}
+        {flash === 'limit' && <div role="status" className="text-[11px] text-accent">وصلت للحد المتاح</div>}
       </div>
     </motion.article>
   );

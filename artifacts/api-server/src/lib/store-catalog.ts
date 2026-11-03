@@ -3,20 +3,31 @@ import { randomUUID } from "node:crypto";
 import { type ProductFilters } from "./catalog";
 import { transaction, setting, saveSetting, metadataLock, numericId, StoreError, iso, type StoreClient } from "./store-db";
 
-type ProductMeta = { trending?: boolean; tags?: string[]; imageHidden?: boolean };
+type ProductMeta = { trending?: boolean; tags?: string[]; imageHidden?: boolean; discountPercent?: number };
 export type StoreTag = { id: string; nameArabic: string; nameEnglish: string; slug: string; tagGroup: string };
 export const listTags = (client?: StoreClient) => setting<StoreTag[]>("tags", [], client);
 
 const priceExpression="coalesce(v.price_lyd,public.usd_cents_to_lyd(v.price_usd_cents,public.fx_rate(),public.price_step()))";
+const discountExpression=`CASE
+  WHEN coalesce(m.value->>'discountPercent','') ~ '^(0|[1-9]|[1-8][0-9]|90)$'
+  THEN (m.value->>'discountPercent')::int ELSE 0 END`;
+const discountedPriceExpression=`CASE WHEN ${discountExpression}=0 THEN ${priceExpression}
+  ELSE public.usd_cents_to_lyd(
+    round((${priceExpression})::numeric/public.fx_rate()*100*(100-${discountExpression})/100)::bigint,
+    public.fx_rate(),public.price_step())
+  END`;
 const selection = `p.id::text AS id,p.name_ar AS "nameArabic",p.name_en AS "nameEnglish",
   p.description_ar AS "descriptionArabic",p.description_en AS "descriptionEnglish",p.slug,
   v.sku,p.category_id::text AS "categoryId",p.brand_id::text AS "brandId",
   c.name_ar AS "categoryNameArabic",c.name_en AS "categoryNameEnglish",b.name AS "brandName",
-  ${priceExpression} AS price,
+  ${discountedPriceExpression} AS price,${priceExpression} AS "basePrice",
+  ${discountExpression} AS "discountPercent",
   CASE WHEN p.release_status='coming_soon' THEN 0 ELSE greatest(v.stock-v.reserved,0) END AS stock,p.is_featured AS featured,
   coalesce((m.value->>'trending')::boolean,false) AS trending,
   coalesce(m.value->'tags','[]'::jsonb) AS tags,
   CASE WHEN coalesce((m.value->>'imageHidden')::boolean,false) THEN NULL ELSE im.storage_path END AS "imageUrl",
+  CASE WHEN coalesce((m.value->>'imageHidden')::boolean,false) THEN ARRAY[]::text[]
+    ELSE coalesce(im.image_urls,ARRAY[]::text[]) END AS "imageUrls",
   p.created_at AS "createdAt"`;
 const joins = `FROM public.products p
   JOIN LATERAL (SELECT * FROM public.product_variants WHERE product_id=p.id AND is_active
@@ -24,11 +35,16 @@ const joins = `FROM public.products p
   LEFT JOIN public.categories c ON c.id=p.category_id
   LEFT JOIN public.brands b ON b.id=p.brand_id
   LEFT JOIN public.settings m ON m.key='voltura.web.product.'||p.id::text
-  LEFT JOIN LATERAL (SELECT storage_path FROM public.product_images WHERE product_id=p.id
-    ORDER BY is_primary DESC,sort_order,id LIMIT 1) im ON true`;
+  LEFT JOIN LATERAL (
+    SELECT (array_agg(storage_path ORDER BY is_primary DESC,sort_order,id))[1] AS storage_path,
+      coalesce(array_agg(storage_path ORDER BY is_primary DESC,sort_order,id),ARRAY[]::text[]) AS image_urls
+    FROM public.product_images WHERE product_id=p.id
+  ) im ON true`;
 
 export function serializeProduct(row: any) {
-  return { ...row, price: Number(row.price), stock: Number(row.stock), createdAt: iso(row.createdAt),
+  return { ...row, price: Number(row.price), basePrice: Number(row.basePrice ?? row.price),
+    discountPercent: Number(row.discountPercent ?? 0), imageUrls: Array.isArray(row.imageUrls) ? row.imageUrls : [],
+    stock: Number(row.stock), createdAt: iso(row.createdAt),
     descriptionArabic: row.descriptionArabic ?? "", descriptionEnglish: row.descriptionEnglish ?? "" };
 }
 export async function storeProducts(filters: ProductFilters, client: StoreClient = pool) {
@@ -45,8 +61,8 @@ export async function storeProducts(filters: ProductFilters, client: StoreClient
   if (filters.tags?.length) conditions.push(`coalesce(m.value->'tags','[]'::jsonb) ?| ${bind(filters.tags)}::text[]`);
   if (filters.inStock) conditions.push("v.stock-v.reserved>0 AND p.release_status<>'coming_soon'");
   if (filters.trending) conditions.push("coalesce((m.value->>'trending')::boolean,false)");
-  if (filters.minPrice !== undefined) conditions.push(`${priceExpression}>=${bind(filters.minPrice)}`);
-  if (filters.maxPrice !== undefined) conditions.push(`${priceExpression}<=${bind(filters.maxPrice)}`);
+  if (filters.minPrice !== undefined) conditions.push(`${discountedPriceExpression}>=${bind(filters.minPrice)}`);
+  if (filters.maxPrice !== undefined) conditions.push(`${discountedPriceExpression}<=${bind(filters.maxPrice)}`);
   const where = `WHERE ${conditions.join(" AND ")}`;
   const order = filters.sort === "price-asc" ? "price ASC" : filters.sort === "price-desc" ? "price DESC" :
     filters.sort === "newest" ? 'p.created_at DESC' : 'p.is_featured DESC,trending DESC,p.created_at DESC';
@@ -79,6 +95,10 @@ export async function validateImage(client: StoreClient, raw: string | null | un
 
 export async function saveProduct(id: string | null, data: any, client?: StoreClient): Promise<any> {
   const work = async (tx: StoreClient) => {
+    if (data.discountPercent !== undefined
+      && (!Number.isInteger(data.discountPercent) || data.discountPercent < 0 || data.discountPercent > 90)) {
+      throw new StoreError("invalid_discount", "Discount must be a whole percentage between 0 and 90.");
+    }
     if ((id === null && !data.categoryId) || data.categoryId === null)
       throw new StoreError("invalid_category","Choose a product category.");
     if (data.tags !== undefined) await metadataLock(tx,"tags");
@@ -132,12 +152,13 @@ export async function saveProduct(id: string | null, data: any, client?: StoreCl
           VALUES($1,$2,true,-1)`,[id,image]);
       }
     }
-    if(data.tags !== undefined || data.trending !== undefined || data.imageUrl !== undefined) {
+    if(data.tags !== undefined || data.trending !== undefined || data.imageUrl !== undefined || data.discountPercent !== undefined) {
       await metadataLock(tx,`product.${id}`);
       const meta=await setting<ProductMeta>(`product.${id}`,{},tx);
       if(data.tags !== undefined) meta.tags=data.tags;
       if(data.trending !== undefined) meta.trending=data.trending;
       if(data.imageUrl !== undefined) meta.imageHidden=!data.imageUrl;
+      if(data.discountPercent !== undefined) meta.discountPercent=data.discountPercent;
       await saveSetting(`product.${id}`,meta,tx);
     }
     return storeProduct(id!,tx);

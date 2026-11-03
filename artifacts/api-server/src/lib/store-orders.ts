@@ -80,8 +80,13 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
       return placed(previous.rows[0]);
     }
     // Lock products first (same order as product editing), then their selected variants.
-    const products=await tx.query(`SELECT p.* FROM public.products p WHERE p.id=ANY($1::bigint[])
-      ORDER BY p.id FOR UPDATE`,[[...quantities.keys()]]);
+    const products=await tx.query(`SELECT p.*,
+      CASE WHEN coalesce(m.value->>'discountPercent','') ~ '^(0|[1-9]|[1-8][0-9]|90)$'
+        THEN (m.value->>'discountPercent')::int ELSE 0 END AS discount_percent
+      FROM public.products p
+      LEFT JOIN public.settings m ON m.key='voltura.web.product.'||p.id::text
+      WHERE p.id=ANY($1::bigint[])
+      ORDER BY p.id FOR UPDATE OF p`,[[...quantities.keys()]]);
     if(products.rows.length!==quantities.size || products.rows.some(p=>!p.is_active||p.release_status==="coming_soon"))
       throw new StoreError("product_unavailable","A product is no longer available.",409);
     const selected:any[]=[];
@@ -97,10 +102,18 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
     const pricing=(await tx.query("SELECT public.fx_rate() AS rate,public.price_step() AS step")).rows[0];
     let totalMills=0,totalUsd=0;
     for(const row of selected) {
-      const computed=(await tx.query("SELECT public.usd_cents_to_lyd($1,$2,$3) AS price",[row.v.price_usd_cents,pricing.rate,pricing.step])).rows[0];
+      const discountPercent=Number(row.product.discount_percent)||0;
+      const basePrice="coalesce($1::numeric,public.usd_cents_to_lyd($2::bigint,$3::numeric,$4::numeric))";
+      const discountedCents=`round((${basePrice})/$3::numeric*100*(100-$5::int)/100)::bigint`;
+      const computed=(await tx.query(`SELECT ${basePrice} AS base_price,
+        CASE WHEN $5::int=0 THEN ${basePrice}
+          ELSE public.usd_cents_to_lyd(${discountedCents},$3,$4) END AS price,
+        CASE WHEN $5::int=0 THEN $2::bigint ELSE ${discountedCents} END AS price_usd_cents`,
+        [row.v.price_lyd,row.v.price_usd_cents,pricing.rate,pricing.step,discountPercent])).rows[0];
       row.price=Number(computed.price);
+      row.priceUsdCents=Number(computed.price_usd_cents);
       totalMills+=Math.round(row.price*1000)*row.quantity;
-      totalUsd+=Number(row.v.price_usd_cents)*row.quantity;
+      totalUsd+=row.priceUsdCents*row.quantity;
     }
     const total=totalMills/1000;
     if(totalMills!==Math.round(data.expectedTotalPrice*1000)) throw new StoreError("price_changed","Prices changed. Review the new total.",409);
@@ -116,11 +129,11 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
       VALUES($1,$2,$3,$4,$5,$6,$7,$7,$8,$9,$10,$11,$12,$12) RETURNING *`,
       [number,customer.id,data.requestId,data.paymentMethod==="cash_on_delivery"?"cod":"bank_transfer",
         data.customerName,phone,data.region,data.deliveryAddress,data.note||null,pricing.rate,totalUsd,total])).rows[0];
-    for(const {product,v,quantity,price} of selected) {
+    for(const {product,v,quantity,price,priceUsdCents} of selected) {
       await tx.query(`INSERT INTO public.order_items(order_id,variant_id,product_id,sku,name_ar,name_en,quantity,
         unit_price_usd_cents,unit_price_lyd,line_total_lyd,unit_cost_usd_cents,warranty_months)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
-        [order.id,v.id,product.id,v.sku,product.name_ar,product.name_en,quantity,v.price_usd_cents,price,
+        [order.id,v.id,product.id,v.sku,product.name_ar,product.name_en,quantity,priceUsdCents,price,
           Math.round(price*1000)*quantity/1000,v.cost_usd_cents,product.warranty_months]);
       await tx.query("UPDATE public.product_variants SET stock=stock-$1 WHERE id=$2 AND stock-reserved >= $1",[quantity,v.id]);
       await tx.query("SELECT public._stock_log($1,'sale',$2,0,'order',$3,NULL,$4,$5)",

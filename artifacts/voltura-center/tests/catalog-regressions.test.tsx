@@ -10,6 +10,7 @@ import StorePage from '../src/pages/store';
 vi.mock('@workspace/api-client-react',()=>({
   listProducts:vi.fn(),
   getListProductsQueryKey:(params:unknown)=>['/api/products',params],
+  useListCategories:()=>({data:[]}),
 }));
 vi.mock('../src/components/shell',()=>({
   Shell:({children}:{children:ReactNode})=><main>{children}</main>,

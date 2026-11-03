@@ -172,6 +172,53 @@ export interface TagUpdate {
   tagGroup?: string;
 }
 
+export interface Announcement {
+  id: string;
+  messageArabic: string;
+  messageEnglish: string;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface AnnouncementInput {
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  messageArabic: string;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  messageEnglish?: string;
+  active: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sortOrder: number;
+}
+
+export interface AnnouncementUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  messageArabic?: string;
+  /**
+     * @minLength 1
+     * @maxLength 240
+     */
+  messageEnglish?: string;
+  active?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sortOrder?: number;
+}
+
 export interface Product {
   id: string;
   nameArabic: string;
@@ -192,8 +239,16 @@ export interface Product {
   brandName: string | null;
   /** @minimum 0 */
   price: number;
+  /** @minimum 0 */
+  basePrice: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  discountPercent: number;
   /** @nullable */
   imageUrl: string | null;
+  imageUrls: string[];
   /** @minimum 0 */
   stock: number;
   trending: boolean;
@@ -224,6 +279,11 @@ export interface ProductInput {
   brandId?: string | null;
   /** @exclusiveMinimum 0 */
   price: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  discountPercent?: number;
   /** @nullable */
   imageUrl?: string | null;
   /** @minimum 0 */
@@ -250,6 +310,11 @@ export interface ProductUpdate {
   brandId?: string | null;
   /** @exclusiveMinimum 0 */
   price?: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  discountPercent?: number;
   /** @nullable */
   imageUrl?: string | null;
   /** @minimum 0 */

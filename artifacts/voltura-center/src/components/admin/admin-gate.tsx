@@ -3,8 +3,8 @@ import { Link, Redirect, useLocation } from 'wouter';
 import { useAuth } from '@/lib/supabase-auth';
 import { useGetAdminSummary, getGetAdminSummaryQueryKey } from '@workspace/api-client-react';
 import { useAdminIdentity } from '@/lib/admin-access';
-import { LayoutDashboard, Package, Layers, Tags, Tag, ClipboardList, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
-import { LangSwitch, Brand } from '@/components/shell';
+import { LayoutDashboard, Package, Layers, Tags, Tag, ClipboardList, LogOut, RefreshCw, ShieldCheck, Radio } from 'lucide-react';
+import { Brand } from '@/components/shell';
 import { useLang } from '@/lib/i18n';
 import { btnGhost, btnPrimary, useSeo } from '@/lib/util';
 
@@ -17,6 +17,7 @@ export const TABS = [
   { href: '/admin/categories', icon: Layers, ar: 'الفئات', en: 'Categories', id: 'categories' },
   { href: '/admin/brands', icon: Tag, ar: 'العلامات', en: 'Brands', id: 'brands' },
   { href: '/admin/tags', icon: Tags, ar: 'الوسوم', en: 'Tags', id: 'tags' },
+  { href: '/admin/announcements', icon: Radio, ar: 'شريط الإعلانات', en: 'Ticker', id: 'announcements' },
   { href: '/admin/access', icon: ShieldCheck, ar: 'صلاحيات الإدارة', en: 'Access', id: 'access', ownerOnly: true },
 ];
 
@@ -84,7 +85,6 @@ function Inner({ title, ownerOnly, children }: { title: string; ownerOnly?: bool
         <div className="flex items-center justify-between p-4 md:flex-col md:items-start md:gap-3 md:p-5">
           <div className="text-background [&_span]:text-background [&_span>span]:text-background/50"><Brand size={32} /></div>
           <div className="font-mono text-[10px] tracking-[0.3em] text-primary">{t('مساحة المدير', 'MANAGER WORKSPACE')}</div>
-          <div className="flex items-center gap-2"><LangSwitch dark /></div>
         </div>
         <nav className="no-scrollbar flex gap-1 overflow-x-auto px-3 pb-3 md:flex-col md:px-3">
           {TABS.filter((tb) => !tb.ownerOnly || isOwner).map((tb) => {

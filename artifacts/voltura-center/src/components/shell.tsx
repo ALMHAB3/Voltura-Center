@@ -7,8 +7,7 @@ import { useLang, WA_LINK, PHONE } from '@/lib/i18n';
 import { useListCategories } from '@workspace/api-client-react';
 import { useCart } from '@/lib/cart';
 import { useIsAdmin } from '@/lib/admin-access';
-
-const basePath = import.meta.env.BASE_URL.replace(/\/$/, '');
+import { AnnouncementTicker } from '@/components/announcement-ticker';
 
 const NAV = [
   { href: '/', icon: Home, ar: 'الرئيسية', en: 'Home', id: 'home' },
@@ -16,38 +15,6 @@ const NAV = [
   { href: '/cart', icon: ShoppingCart, ar: 'السلة', en: 'Cart', id: 'cart' },
   { href: '/track', icon: PackageSearch, ar: 'تتبع الطلب', en: 'Track Order', id: 'track' },
 ];
-
-export function LangSwitch({ dark }: { dark?: boolean }) {
-  const { lang, setLang } = useLang();
-  return (
-    <div
-      dir="ltr"
-      className={`relative flex h-9 rounded-full p-0.5 text-xs font-bold ${dark ? 'bg-white/10' : 'bg-foreground/8 bg-muted'}`}
-      data-testid="switch-language"
-    >
-      {(['ar', 'en'] as const).map((l) => (
-        <button
-          key={l}
-          onClick={() => setLang(l)}
-          data-testid={`button-lang-${l}`}
-          className="relative z-10 w-12 cursor-pointer rounded-full"
-          aria-pressed={lang === l}
-        >
-          {lang === l && (
-            <motion.span
-              layoutId="lang-pill"
-              className="absolute inset-0 -z-10 rounded-full bg-primary"
-              transition={{ type: 'spring', stiffness: 500, damping: 35 }}
-            />
-          )}
-          <span className={lang === l ? 'text-primary-foreground' : 'opacity-70'}>
-            {l === 'ar' ? 'العربية' : 'EN'}
-          </span>
-        </button>
-      ))}
-    </div>
-  );
-}
 
 export function Brand({ size = 36 }: { size?: number }) {
   return (
@@ -88,6 +55,7 @@ function Header() {
 
   return (
     <>
+      <AnnouncementTicker />
       <header className="sticky top-0 z-40 border-b border-border/70 bg-background/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4">
           <div className="flex items-center gap-2.5">
@@ -182,14 +150,14 @@ function Header() {
                   <div className="font-mono text-[11px] tracking-widest text-primary">{t('الفئات', 'CATEGORIES')}</div>
                   <div className="flex flex-wrap gap-2">
                     {cats.data.map((c) => (
-                      <a
+                      <Link
                         key={c.id}
-                        href={`${basePath}/store?category=${c.id}`}
+                        href={`/store?category=${c.id}`}
                         data-testid={`link-menu-category-${c.slug}`}
                         className="rounded-full bg-white/10 px-3.5 py-2 text-sm font-semibold transition hover:bg-white/20"
                       >
                         {lang === 'ar' ? c.nameArabic : c.nameEnglish}
-                      </a>
+                      </Link>
                     ))}
                   </div>
                 </div>
@@ -198,10 +166,6 @@ function Header() {
                 <div className="font-mono text-[11px] tracking-widest text-primary">{t('تواصل معنا', 'CONTACT US')}</div>
                 <a href={`tel:${PHONE}`} className="flex items-center gap-2 font-mono" dir="ltr" data-testid="link-menu-phone"><Phone size={16} /> {PHONE}</a>
                 <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2" data-testid="link-menu-whatsapp"><FaWhatsapp size={16} /> {t('تواصل عبر واتساب', 'Chat on WhatsApp')}</a>
-              </div>
-              <div className="mx-4 flex items-center justify-between border-t border-white/10 py-4">
-                <span className="text-sm text-background/70">{t('اللغة', 'Language')}</span>
-                <LangSwitch dark />
               </div>
               {isAdmin && (
                 <div className="mt-auto p-4">
@@ -237,13 +201,14 @@ export function WhatsAppFloat() {
 
 export function Shell({ children }: { children: ReactNode }) {
   const { t } = useLang();
+  const { count } = useCart();
   const isAdmin = useIsAdmin();
   const [loc] = useLocation();
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [loc]);
   return (
-    <div className="min-h-[100dvh]">
+    <div className="voltura-page min-h-[100dvh]">
       <Header />
       <main>{children}</main>
       <footer className="mt-20 bg-foreground text-background">
@@ -274,6 +239,23 @@ export function Shell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </footer>
+      <nav className="bottom-nav md:hidden" aria-label="التنقل الرئيسي">
+        <div className="mx-auto flex max-w-lg items-center justify-around">
+          {NAV.map((item) => {
+            const Icon = item.icon;
+            const active = item.href === '/' ? loc === '/' : loc === item.href || loc.startsWith(`${item.href}/`);
+            return (
+              <Link key={item.id} href={item.href} data-testid={`link-bottom-${item.id}`} className="bottom-nav-link" data-active={active}>
+                <span className="relative">
+                  <Icon size={22} strokeWidth={active ? 2.8 : 2.2} />
+                  {item.id === 'cart' && count > 0 && <span className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[9px] text-white">{count}</span>}
+                </span>
+                <span>{t(item.ar, item.en)}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
       {loc !== '/checkout' && <WhatsAppFloat />}
     </div>
   );

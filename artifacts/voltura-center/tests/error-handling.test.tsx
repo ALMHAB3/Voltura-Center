@@ -18,13 +18,13 @@ function CartProbe() {
 }
 
 describe('browser and API error handling',()=>{
-  it('keeps language switching usable when browser storage is blocked',()=>{
+  it('keeps the site Arabic-only when browser storage is blocked',()=>{
     vi.spyOn(Storage.prototype,'getItem').mockImplementation(()=>{throw new DOMException('Blocked','SecurityError');});
     vi.spyOn(Storage.prototype,'setItem').mockImplementation(()=>{throw new DOMException('Blocked','SecurityError');});
     render(<LangProvider><LanguageProbe/></LangProvider>);
     expect(screen.getByRole('button').textContent).toBe('ar');
     fireEvent.click(screen.getByRole('button'));
-    expect(screen.getByRole('button').textContent).toBe('en');
+    expect(screen.getByRole('button').textContent).toBe('ar');
   });
 
   it('keeps the in-memory cart usable when persistence fails',()=>{

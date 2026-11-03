@@ -3,4 +3,4 @@
 - [Store order lifecycle](order-lifecycle.md) — rejected orders restore stock; failed deliveries remain with the courier until returned to store.
 - [Public tracking privacy](public-tracking-privacy.md) — private codes protect guest order details; phone-only history was intentionally removed.
 - [Expo SDK splash config](expo-sdk-splash-config.md) — SDK 58 validation requires splash settings through the expo-splash-screen plugin.
-- [Storefront redesign boundaries](storefront-redesign-boundaries.md) — keep the current promo display static; omit account registration and gifts.
+- [Storefront redesign boundaries](storefront-redesign-boundaries.md) — Arabic-only interface, admin-managed ticker; omit registration and gifts.

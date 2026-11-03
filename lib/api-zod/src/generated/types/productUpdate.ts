@@ -23,6 +23,11 @@ export interface ProductUpdate {
   brandId?: string | null;
   /** @exclusiveMinimum 0 */
   price?: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  discountPercent?: number;
   /** @nullable */
   imageUrl?: string | null;
   /** @minimum 0 */

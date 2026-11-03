@@ -10,21 +10,16 @@ interface LangCtx {
 const Ctx = createContext<LangCtx | null>(null);
 
 export function LangProvider({ children }: { children: ReactNode }) {
-  const [lang, setLang] = useState<Lang>(() => {
-    try { return localStorage.getItem('voltura-lang') === 'en' ? 'en' : 'ar'; }
-    catch { return 'ar'; }
-  });
+  const [lang] = useState<Lang>('ar');
   useEffect(() => {
-    document.documentElement.lang = lang;
-    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
-    try { localStorage.setItem('voltura-lang', lang); }
-    catch { /* Language switching still works when browser storage is unavailable. */ }
+    document.documentElement.lang = 'ar';
+    document.documentElement.dir = 'rtl';
   }, [lang]);
   const value: LangCtx = {
     lang,
     isAr: lang === 'ar',
-    setLang,
-    t: (ar, en) => (lang === 'ar' ? ar : en),
+    setLang: () => undefined,
+    t: (ar) => ar,
   };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

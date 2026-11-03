@@ -26,8 +26,16 @@ export interface Product {
   brandName: string | null;
   /** @minimum 0 */
   price: number;
+  /** @minimum 0 */
+  basePrice: number;
+  /**
+     * @minimum 0
+     * @maximum 90
+     */
+  discountPercent: number;
   /** @nullable */
   imageUrl: string | null;
+  imageUrls: string[];
   /** @minimum 0 */
   stock: number;
   trending: boolean;
