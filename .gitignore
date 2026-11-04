@@ -50,19 +50,14 @@ Thumbs.db
 .cursor/rules/nx-rules.mdc
 .github/instructions/nx.instructions.md
 
-# Replit
+# Local workspace files
 .cache/
 .local/
 /.migration-backup/
 /generated-artifacts/
 
-# Keep workspace metadata local; it should not be published to GitHub.
+# Keep workspace metadata local; do not publish it to GitHub.
 /.replit
 /.replitignore
 /replit.md
 **/.replit-artifact/
-# Replit publishing requires the storefront and API service manifests in Git.
-!artifacts/voltura-center/.replit-artifact/
-!artifacts/voltura-center/.replit-artifact/artifact.toml
-!artifacts/api-server/.replit-artifact/
-!artifacts/api-server/.replit-artifact/artifact.toml
