@@ -6,13 +6,13 @@ id = "Uahlw1RFagySC0eUk3B2u"
 uri = "file://generated-artifacts/voltura-center-project.zip"
 type = "unspecified"
 title = "Voltura Center — Full Project ZIP"
-description = "Clean source export with the latest storefront fix, API, shared libraries, scripts, and database resources. Excludes generated output, dependencies, workspace-only configuration, secret files, and unused uploaded reference images."
+description = "Download the complete cleaned project source archive."
 logical_id = "e1bb174a-2ed5-4171-8044-cff51fe60732"
 content_hash = "sha256:ceff72ef9669fa8d73b3705185f45e6b818694cd917acf140c332459f7b83779"
 size = 7082749
 mtime_ms = 1793712649879
-storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:3e1e696d-e65b-4994-9a7b-8145afcedfc3/e1bb174a-2ed5-4171-8044-cff51fe60732/27332df0-343f-4407-adbe-83aa417731a6"
-storage_version_token = "1793712685322484"
+storage_uri = "gcs://replit-rams-assets-spock/rams/assets/repl:3e1e696d-e65b-4994-9a7b-8145afcedfc3/e1bb174a-2ed5-4171-8044-cff51fe60732/54b36bb1-7358-4385-a237-0022e7a9aa9e"
+storage_version_token = "1793797467918268"
 content_type = "application/octet-stream"
 
 [[outputs]]
