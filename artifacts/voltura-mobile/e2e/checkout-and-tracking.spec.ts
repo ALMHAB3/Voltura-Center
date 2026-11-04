@@ -36,6 +36,7 @@ async function mockStoreApi(page: Page, options: MockOptions = {}) {
   let currentProduct = { ...testProduct };
   const submittedOrders: Record<string, unknown>[] = [];
   const trackingLookups: string[] = [];
+  const catalogQueries: URL[] = [];
 
   await page.route('**/api/**', async (route) => {
     const request = route.request();
@@ -43,7 +44,24 @@ async function mockStoreApi(page: Page, options: MockOptions = {}) {
     const method = request.method();
 
     if (method === 'GET' && url.pathname === '/api/categories') {
-      await route.fulfill({ json: [] });
+      await route.fulfill({
+        json: [{
+          id: '11111111-1111-4111-8111-111111111111',
+          nameArabic: 'السماعات',
+          nameEnglish: 'Headsets',
+          slug: 'headsets',
+          sortOrder: 0,
+        }],
+      });
+      return;
+    }
+    if (method === 'GET' && url.pathname === '/api/brands') {
+      await route.fulfill({
+        json: [
+          { id: '22222222-2222-4222-8222-222222222222', name: 'ASUS', slug: 'asus' },
+          { id: '33333333-3333-4333-8333-333333333333', name: 'Logitech', slug: 'logitech' },
+        ],
+      });
       return;
     }
     if (method === 'GET' && url.pathname === `/api/products/${productId}`) {
@@ -51,6 +69,7 @@ async function mockStoreApi(page: Page, options: MockOptions = {}) {
       return;
     }
     if (method === 'GET' && url.pathname === '/api/products') {
+      catalogQueries.push(url);
       await route.fulfill({ json: { items: [currentProduct], total: 1 } });
       return;
     }
@@ -105,7 +124,7 @@ async function mockStoreApi(page: Page, options: MockOptions = {}) {
     await route.fulfill({ status: 404, json: { error: `Unexpected API request: ${method} ${url.pathname}` } });
   });
 
-  return { submittedOrders, trackingLookups };
+  return { submittedOrders, trackingLookups, catalogQueries };
 }
 
 async function addProductAndOpenCheckout(page: Page) {
@@ -200,4 +219,72 @@ test('private tracking code lookup displays the current order status', async ({ 
   await expect(page.getByText('مع شركة التوصيل').first()).toBeVisible();
   expect(trackingLookups).toContain(orderCode);
   expect(trackingLookups).not.toContain('0912345678');
+});
+
+test('catalog combines search, category, multiple brands, and a price range', async ({ page }) => {
+  const { catalogQueries } = await mockStoreApi(page);
+  await page.goto('/shop');
+  await page.getByTestId('button-toggle-catalog-filters').click();
+  await page.getByTestId('filter-brand-asus').click();
+  await page.getByTestId('filter-brand-logitech').click();
+  await page.getByTestId('input-filter-min-price').fill('50');
+  await page.getByTestId('input-filter-max-price').fill('250');
+  await page.getByTestId('filter-category-headsets').click();
+  await page.getByTestId('input-product-search').fill('headset');
+
+  await expect.poll(() => {
+    const query = catalogQueries.at(-1)?.searchParams;
+    if (!query) return null;
+    return {
+      q: query.get('q'),
+      categoryId: query.get('categoryIds'),
+      brandIds: query.getAll('brandIds').sort(),
+      minPrice: query.get('minPrice'),
+      maxPrice: query.get('maxPrice'),
+    };
+  }).toEqual({
+    q: 'headset',
+    categoryId: '11111111-1111-4111-8111-111111111111',
+    brandIds: [
+      '22222222-2222-4222-8222-222222222222',
+      '33333333-3333-4333-8333-333333333333',
+    ],
+    minPrice: '50',
+    maxPrice: '250',
+  });
+
+  await page.getByTestId('button-toggle-language').click();
+  await expect(page.getByText('Price range')).toBeVisible();
+  await expect(page.getByTestId('input-filter-min-price')).toHaveAttribute('placeholder', 'No minimum');
+  await expect.poll(() => page.getByTestId('filter-brand-asus').evaluate((element) => getComputedStyle(element).direction))
+    .toBe('ltr');
+
+  await page.getByTestId('input-filter-min-price').fill('300');
+  await expect(page.getByTestId('text-invalid-price-range')).toBeVisible();
+  await expect.poll(() => {
+    const query = catalogQueries.at(-1)?.searchParams;
+    if (!query) return null;
+    return [query.get('minPrice'), query.get('maxPrice')];
+  }).toEqual([null, null]);
+
+  await page.getByTestId('input-filter-min-price').fill('200');
+  await expect(page.getByTestId('text-invalid-price-range')).toHaveCount(0);
+  await page.getByTestId('button-clear-catalog-filters').click();
+  await expect.poll(() => {
+    const query = catalogQueries.at(-1)?.searchParams;
+    if (!query) return null;
+    return {
+      q: query.get('q'),
+      categoryId: query.get('categoryIds'),
+      brandIds: query.getAll('brandIds'),
+      minPrice: query.get('minPrice'),
+      maxPrice: query.get('maxPrice'),
+    };
+  }).toEqual({
+    q: 'headset',
+    categoryId: '11111111-1111-4111-8111-111111111111',
+    brandIds: [],
+    minPrice: null,
+    maxPrice: null,
+  });
 });

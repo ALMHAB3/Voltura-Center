@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import type { Product } from '@workspace/api-client-react';
+import type { Brand, Product } from '@workspace/api-client-react';
 import { useColors } from '@/hooks/useColors';
 import { useStore, type Language, Txt } from '@/lib/store';
 
@@ -91,6 +91,182 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
           <Txt weight="semibold" style={{ color: colors.mutedForeground, fontSize: 13 }}>{action}</Txt>
         </Pressable>
       ) : null}
+    </View>
+  );
+}
+
+export function CatalogFilters({
+  expanded,
+  onToggleExpanded,
+  brands,
+  selectedBrandIds,
+  onToggleBrand,
+  brandsLoading,
+  brandsError,
+  onRetryBrands,
+  minPrice,
+  maxPrice,
+  onChangeMinPrice,
+  onChangeMaxPrice,
+  priceRangeInvalid,
+  activeFilterCount,
+  onClear,
+}: {
+  expanded: boolean;
+  onToggleExpanded: () => void;
+  brands: Brand[];
+  selectedBrandIds: string[];
+  onToggleBrand: (brandId: string) => void;
+  brandsLoading: boolean;
+  brandsError: boolean;
+  onRetryBrands: () => void;
+  minPrice: string;
+  maxPrice: string;
+  onChangeMinPrice: (value: string) => void;
+  onChangeMaxPrice: (value: string) => void;
+  priceRangeInvalid: boolean;
+  activeFilterCount: number;
+  onClear: () => void;
+}) {
+  const colors = useColors();
+  const { isAr, t } = useStore();
+
+  return (
+    <View style={styles.catalogFilters}>
+      <View style={[styles.filtersHeader, { direction: isAr ? 'rtl' : 'ltr' }]}>
+        <Pressable
+          onPress={onToggleExpanded}
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          testID="button-toggle-catalog-filters"
+          style={[styles.filtersToggle, { borderColor: colors.border, backgroundColor: colors.card }]}
+        >
+          <Feather name="sliders" size={15} color={colors.foreground} />
+          <Txt weight="semibold" style={{ color: colors.foreground, fontSize: 12 }}>
+            {activeFilterCount
+              ? t(`الفلاتر (${activeFilterCount})`, `Filters (${activeFilterCount})`)
+              : t('الفلاتر', 'Filters')}
+          </Txt>
+          <Feather name={expanded ? 'chevron-up' : 'chevron-down'} size={15} color={colors.mutedForeground} />
+        </Pressable>
+        {activeFilterCount > 0 && (
+          <Pressable onPress={onClear} testID="button-clear-catalog-filters" hitSlop={8}>
+            <Txt weight="semibold" style={{ color: colors.primary, fontSize: 12 }}>{t('مسح الكل', 'Clear all')}</Txt>
+          </Pressable>
+        )}
+      </View>
+      {expanded && (
+        <View style={[styles.filterPanel, { borderColor: colors.border, backgroundColor: colors.card }]}>
+          <View style={styles.filterSection}>
+            <Txt weight="semibold" style={[styles.filterLabel, { color: colors.foreground, textAlign: isAr ? 'right' : 'left' }]}>
+              {t('العلامات التجارية', 'Brands')}
+            </Txt>
+            {brandsLoading ? (
+              <ActivityIndicator size="small" color={colors.primary} style={styles.brandsLoading} />
+            ) : brandsError ? (
+              <Pressable onPress={onRetryBrands} testID="button-retry-brands" style={styles.brandLoadError}>
+                <Txt style={{ color: colors.destructive, fontSize: 12 }}>
+                  {t('تعذر تحميل العلامات. اضغط لإعادة المحاولة.', 'Could not load brands. Tap to retry.')}
+                </Txt>
+              </Pressable>
+            ) : brands.length ? (
+              <View style={[styles.brandChips, { direction: isAr ? 'rtl' : 'ltr' }]}>
+                {brands.map((brand) => {
+                  const selected = selectedBrandIds.includes(brand.id);
+                  return (
+                    <Pressable
+                      key={brand.id}
+                      onPress={() => onToggleBrand(brand.id)}
+                      accessibilityRole="button"
+                      accessibilityState={{ selected }}
+                      testID={`filter-brand-${brand.slug}`}
+                      style={[
+                        styles.brandChip,
+                        {
+                          backgroundColor: selected ? colors.primary : colors.background,
+                          borderColor: selected ? colors.primary : colors.border,
+                        },
+                      ]}
+                    >
+                      <Txt weight={selected ? 'bold' : 'regular'} style={{ color: selected ? colors.primaryForeground : colors.foreground, fontSize: 11 }}>
+                        {brand.name}
+                      </Txt>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : (
+              <Txt style={{ color: colors.mutedForeground, fontSize: 12 }}>
+                {t('لا توجد علامات تجارية متاحة.', 'No brands available.')}
+              </Txt>
+            )}
+          </View>
+          <View style={styles.filterSection}>
+            <Txt weight="semibold" style={[styles.filterLabel, { color: colors.foreground, textAlign: isAr ? 'right' : 'left' }]}>
+              {t('نطاق السعر', 'Price range')}
+            </Txt>
+            <View style={[styles.priceInputs, { direction: isAr ? 'rtl' : 'ltr' }]}>
+              <PriceInput
+                label={t('من', 'Min')}
+                value={minPrice}
+                onChangeText={onChangeMinPrice}
+                testID="input-filter-min-price"
+                placeholder={t('بدون حد أدنى', 'No minimum')}
+              />
+              <PriceInput
+                label={t('إلى', 'Max')}
+                value={maxPrice}
+                onChangeText={onChangeMaxPrice}
+                testID="input-filter-max-price"
+                placeholder={t('بدون حد أقصى', 'No maximum')}
+              />
+            </View>
+            {priceRangeInvalid && (
+              <Txt testID="text-invalid-price-range" style={{ color: colors.destructive, fontSize: 11, textAlign: isAr ? 'right' : 'left' }}>
+                {t('أدخل أسعاراً صحيحة، ويجب ألا يتجاوز الحد الأدنى الحد الأقصى.', 'Enter valid prices; the minimum must not exceed the maximum.')}
+              </Txt>
+            )}
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
+function PriceInput({
+  label,
+  testID,
+  ...props
+}: {
+  label: string;
+  testID: string;
+  value: string;
+  onChangeText: (value: string) => void;
+  placeholder: string;
+}) {
+  const colors = useColors();
+  const { isAr } = useStore();
+
+  return (
+    <View style={styles.priceField}>
+      <Txt style={[styles.priceFieldLabel, { color: colors.mutedForeground, textAlign: isAr ? 'right' : 'left' }]}>{label}</Txt>
+      <TextInput
+        {...props}
+        testID={testID}
+        accessibilityLabel={label}
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+        placeholderTextColor={colors.mutedForeground}
+        style={[
+          styles.priceInput,
+          {
+            backgroundColor: colors.background,
+            borderColor: colors.border,
+            color: colors.foreground,
+            fontFamily: isAr ? 'IBMPlexSansArabic_400Regular' : 'ReadexPro_400Regular',
+          },
+        ]}
+      />
     </View>
   );
 }
@@ -266,6 +442,20 @@ const styles = StyleSheet.create({
   cartDotText: { fontSize: 9, lineHeight: 12, textAlign: 'center' },
   sectionTitle: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 },
   sectionText: { fontSize: 19 },
+  catalogFilters: { paddingHorizontal: 16, marginTop: 1 },
+  filtersHeader: { minHeight: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  filtersToggle: { minHeight: 32, borderWidth: 1, borderRadius: 16, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 7 },
+  filterPanel: { borderWidth: 1, borderRadius: 16, padding: 12, marginTop: 6, gap: 13 },
+  filterSection: { gap: 8 },
+  filterLabel: { fontSize: 12 },
+  brandsLoading: { alignSelf: 'flex-start', paddingVertical: 5 },
+  brandLoadError: { alignSelf: 'flex-start', paddingVertical: 4 },
+  brandChips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
+  brandChip: { minHeight: 32, borderWidth: 1, borderRadius: 16, paddingHorizontal: 11, justifyContent: 'center' },
+  priceInputs: { flexDirection: 'row', gap: 10 },
+  priceField: { flex: 1, gap: 5 },
+  priceFieldLabel: { fontSize: 11 },
+  priceInput: { minHeight: 40, borderWidth: 1, borderRadius: 12, paddingHorizontal: 10, fontSize: 12, textAlign: 'left', writingDirection: 'ltr' },
   primaryButton: { minHeight: 50, borderRadius: 25, paddingHorizontal: 20, gap: 10, flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
   pressed: { opacity: 0.78, transform: [{ scale: 0.985 }] },
   disabled: { opacity: 0.45 },

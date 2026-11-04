@@ -10,8 +10,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useListCategories, useListProducts } from '@workspace/api-client-react';
-import { BrandHeader, ProductCard, Screen } from '@/components/shop-ui';
+import { useListBrands, useListCategories, useListProducts } from '@workspace/api-client-react';
+import { BrandHeader, CatalogFilters, ProductCard, Screen } from '@/components/shop-ui';
 import { useColors } from '@/hooks/useColors';
 import { useStore, Txt } from '@/lib/store';
 
@@ -24,12 +24,28 @@ export default function ShopScreen() {
   const { lang, isAr, t } = useStore();
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState(params.category ?? '');
+  const [selectedBrands, setSelectedBrands] = useState<string[]>([]);
+  const [minPrice, setMinPrice] = useState('');
+  const [maxPrice, setMaxPrice] = useState('');
+  const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [sort, setSort] = useState<Sort>('featured');
   const categories = useListCategories();
+  const brands = useListBrands();
+  const parsedMinPrice = parsePrice(minPrice);
+  const parsedMaxPrice = parsePrice(maxPrice);
+  const priceRangeInvalid =
+    (minPrice.trim() !== '' && parsedMinPrice === undefined) ||
+    (maxPrice.trim() !== '' && parsedMaxPrice === undefined) ||
+    (parsedMinPrice !== undefined && parsedMaxPrice !== undefined && parsedMinPrice > parsedMaxPrice);
+  const hasPriceFilter = !priceRangeInvalid && (parsedMinPrice !== undefined || parsedMaxPrice !== undefined);
+  const activeFilterCount = selectedBrands.length + (hasPriceFilter ? 1 : 0);
   const products = useListProducts(
     {
       q: search.trim() || undefined,
       categoryIds: selectedCategory ? [selectedCategory] : undefined,
+      brandIds: selectedBrands.length ? selectedBrands : undefined,
+      minPrice: priceRangeInvalid ? undefined : parsedMinPrice,
+      maxPrice: priceRangeInvalid ? undefined : parsedMaxPrice,
       sort,
       limit: 100,
     },
@@ -84,6 +100,29 @@ export default function ShopScreen() {
           }}
         />
       </View>
+      <CatalogFilters
+        expanded={filtersExpanded}
+        onToggleExpanded={() => setFiltersExpanded((expanded) => !expanded)}
+        brands={brands.data ?? []}
+        selectedBrandIds={selectedBrands}
+        onToggleBrand={(brandId) => setSelectedBrands((current) => current.includes(brandId)
+          ? current.filter((id) => id !== brandId)
+          : [...current, brandId])}
+        brandsLoading={brands.isLoading}
+        brandsError={brands.isError}
+        onRetryBrands={() => void brands.refetch()}
+        minPrice={minPrice}
+        maxPrice={maxPrice}
+        onChangeMinPrice={setMinPrice}
+        onChangeMaxPrice={setMaxPrice}
+        priceRangeInvalid={priceRangeInvalid}
+        activeFilterCount={activeFilterCount}
+        onClear={() => {
+          setSelectedBrands([]);
+          setMinPrice('');
+          setMaxPrice('');
+        }}
+      />
       <View style={[styles.toolbar, { direction: isAr ? 'rtl' : 'ltr' }]}>
         <Txt style={{ color: colors.mutedForeground, fontSize: 12 }}>
           {products.data ? t(`${products.data.total} منتج`, `${products.data.total} products`) : t('الكتالوج', 'Catalog')}
@@ -132,6 +171,12 @@ export default function ShopScreen() {
       )}
     </Screen>
   );
+}
+
+function parsePrice(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
 }
 
 const styles = StyleSheet.create({
