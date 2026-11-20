@@ -9,12 +9,15 @@ import {
   useListAdminBrands, useCreateBrand, useUpdateBrand, useDeleteBrand,
   useListAdminTags, useCreateTag, useUpdateTag, useDeleteTag,
   useListAdminAnnouncements, useCreateAnnouncement, useUpdateAnnouncement, useDeleteAnnouncement,
+  useListAdminHeroSlides, useCreateHeroSlide, useUpdateHeroSlide, useDeleteHeroSlide,
+  type HeroSlide,
   type Product,
   type Announcement,
 } from '@workspace/api-client-react';
 import { Gate } from '@/components/admin/admin-gate';
 import { OrdersPanel } from '@/components/admin/orders-panel';
 import { getProductUpdates } from '@/lib/product-updates';
+import { emptyHeroDraft, heroDraftToPayload, type HeroDraft } from '@/lib/hero-draft';
 import { useLang, money, img } from '@/lib/i18n';
 import { btnDark, btnGhost, btnPrimary, inputCls, invalidateAll, useDebounced } from '@/lib/util';
 
@@ -111,10 +114,11 @@ interface FieldDef { key: string; ar: string; en: string; dir?: 'ltr'; number?: 
 type Row = { id: string } & Record<string, string | number>;
 type Cb = { onSuccess: () => void; onError: (e: unknown) => void };
 
-function SimpleCrud({ title, q, rows, fields, primary, onCreate, onUpdate, onDelete, pending }: {
+function SimpleCrud({ title, q, rows, fields, primary, onCreate, onUpdate, onDelete, pending, imageField }: {
+  imageField?: { key: string; label: string };
   title: string; q: { isLoading: boolean; isError: boolean; refetch: () => unknown }; rows: Row[]; fields: FieldDef[]; primary: string;
-  onCreate: (v: Record<string, string | number>, cb: Cb) => void;
-  onUpdate: (id: string, v: Record<string, string | number>, cb: Cb) => void;
+  onCreate: (v: Record<string, string | number | null>, cb: Cb) => void;
+  onUpdate: (id: string, v: Record<string, string | number | null>, cb: Cb) => void;
   onDelete: (id: string, cb: Cb) => void; pending: boolean;
 }) {
   const { t } = useLang();
@@ -122,16 +126,19 @@ function SimpleCrud({ title, q, rows, fields, primary, onCreate, onUpdate, onDel
   const [del, setDel] = useState<Row | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState(false);
   const open = (r: Row | 'new') => {
     setErr('');
-    setForm(r === 'new' ? {} : Object.fromEntries(fields.map((f) => [f.key, String(r[f.key] ?? '')])));
+    const keys = [...fields.map((f) => f.key), ...(imageField ? [imageField.key] : [])];
+    setForm(r === 'new' ? {} : Object.fromEntries(keys.map((k) => [k, String(r[k] ?? '')])));
     setEditing(r);
   };
   const cb: Cb = { onSuccess: () => { setEditing(null); setDel(null); }, onError: (e) => setErr(errMsg(e, t('فشلت العملية', 'Operation failed'))) };
   const save = () => {
-    const v: Record<string, string | number> = {};
+    const v: Record<string, string | number | null> = {};
     for (const f of fields) v[f.key] = f.number ? Number(form[f.key] || 0) : (form[f.key] ?? '').trim();
     if (fields.some((f) => !f.number && !v[f.key])) return setErr(t('أكمل جميع الحقول', 'Fill in all fields'));
+    if (imageField) v[imageField.key] = (form[imageField.key] ?? '').trim() || null;
     if (editing === 'new') onCreate(v, cb);
     else if (editing) onUpdate(editing.id, v, cb);
   };
@@ -142,7 +149,12 @@ function SimpleCrud({ title, q, rows, fields, primary, onCreate, onUpdate, onDel
         <ul className="space-y-2">
           {rows.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-3 rounded-2xl border border-card-border bg-card p-4" data-testid={`row-item-${r.id}`}>
-              <div className="min-w-0">
+              {imageField && (
+                <span className="flex h-12 w-16 shrink-0 items-center justify-center rounded-lg bg-muted p-1.5">
+                  {r[imageField.key] ? <img src={img(String(r[imageField.key])) ?? ''} alt="" loading="lazy" className="max-h-full max-w-full object-contain" /> : <span className="text-[10px] text-muted-foreground">بلا شعار</span>}
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
                 <div className="font-semibold">{String(r[primary])}</div>
                 <div className="truncate font-mono text-xs text-muted-foreground" dir="ltr">{fields.filter((f) => f.key !== primary).map((f) => r[f.key]).join(' / ')}</div>
               </div>
@@ -162,8 +174,16 @@ function SimpleCrud({ title, q, rows, fields, primary, onCreate, onUpdate, onDel
                 <input className={inputCls} dir={f.dir} type={f.number ? 'number' : 'text'} min={f.number ? 0 : undefined} value={form[f.key] ?? ''} onChange={(e) => setForm((s) => ({ ...s, [f.key]: e.target.value }))} data-testid={`input-${f.key}`} />
               </Field>
             ))}
+            {imageField && (
+              <Field label={imageField.label}>
+                <Suspense fallback={<div className="skel h-24" />}>
+                  <ImageUploadField value={form[imageField.key] ?? ''} onChange={(url) => setForm((s) => ({ ...s, [imageField.key]: url }))} onBusy={setBusy} />
+                </Suspense>
+                {form[imageField.key] && <button type="button" onClick={() => setForm((s) => ({ ...s, [imageField.key]: '' }))} className="mt-1 cursor-pointer text-xs font-bold text-destructive">إزالة الشعار</button>}
+              </Field>
+            )}
             {err && <p className="text-sm text-destructive" role="alert" data-testid="text-form-error">{err}</p>}
-            <button onClick={save} disabled={pending} className={`${btnPrimary} w-full`} data-testid="button-save">{pending ? '...' : t('حفظ', 'Save')}</button>
+            <button onClick={save} disabled={pending || busy} className={`${btnPrimary} w-full`} data-testid="button-save">{pending ? '...' : t('حفظ', 'Save')}</button>
           </div>
         </Modal>
       )}
@@ -200,6 +220,7 @@ export function AdminBrandsPage() {
   const fields: FieldDef[] = [{ key: 'name', ar: 'الاسم', en: 'Name' }, { key: 'slug', ar: 'الرابط (slug)', en: 'Slug', dir: 'ltr' }];
   return (
     <SimpleCrud title={t('العلامات التجارية', 'Brands')} q={q} rows={(q.data ?? []) as unknown as Row[]} fields={fields} primary="name"
+      imageField={{ key: 'logoUrl', label: 'شعار الماركة (اختياري)' }}
       pending={c.isPending || u.isPending || d.isPending}
       onCreate={(v, cb) => c.mutate({ data: v as never }, done(cb))}
       onUpdate={(id, v, cb) => u.mutate({ id, data: v as never }, done(cb))}
@@ -528,6 +549,118 @@ export function AdminAnnouncementsPage() {
           onCancel={() => setToDelete(null)}
           onConfirm={() => remove.mutate({ id: toDelete.id }, callbacks)}
         />
+      )}
+    </Gate>
+  );
+}
+
+/* ---------- hero slides ---------- */
+export function AdminHeroPage() {
+  const { t } = useLang();
+  const queryClient = useQueryClient();
+  const slides = useListAdminHeroSlides();
+  const create = useCreateHeroSlide();
+  const update = useUpdateHeroSlide();
+  const remove = useDeleteHeroSlide();
+  const [editing, setEditing] = useState<HeroSlide | 'new' | null>(null);
+  const [toDelete, setToDelete] = useState<HeroSlide | null>(null);
+  const [draft, setDraft] = useState<HeroDraft>(emptyHeroDraft);
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState('');
+
+  const openNew = () => {
+    const next = (slides.data ?? []).reduce((max, s) => Math.max(max, s.sortOrder + 1), 0);
+    setDraft({ ...emptyHeroDraft, sortOrder: String(next) });
+    setError('');
+    setEditing('new');
+  };
+  const openEdit = (slide: HeroSlide) => {
+    setDraft({
+      imageUrl: slide.imageUrl, titleArabic: slide.titleArabic, subtitleArabic: slide.subtitleArabic ?? '',
+      ctaLabelArabic: slide.ctaLabelArabic ?? '', linkUrl: slide.linkUrl ?? '', active: slide.active, sortOrder: String(slide.sortOrder),
+    });
+    setError('');
+    setEditing(slide);
+  };
+  const callbacks = {
+    onSuccess: () => { setEditing(null); setToDelete(null); setError(''); invalidateAll(queryClient); },
+    onError: (cause: unknown) => setError(errMsg(cause, t('فشلت العملية', 'Operation failed'))),
+  };
+  const toggleActive = (slide: HeroSlide) => update.mutate({ id: slide.id, data: { active: !slide.active } }, callbacks);
+  const save = () => {
+    const result = heroDraftToPayload(draft);
+    if ('error' in result) return setError(result.error);
+    setError('');
+    if (editing === 'new') create.mutate({ data: result.payload }, callbacks);
+    else if (editing) update.mutate({ id: editing.id, data: result.payload }, callbacks);
+  };
+  const set = (key: keyof HeroDraft) => (event: { target: { value: string } }) => setDraft((d) => ({ ...d, [key]: event.target.value }));
+
+  return (
+    <Gate title={t('البانر الرئيسي', 'Hero banner')}>
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <p className="max-w-2xl text-sm text-muted-foreground">
+          شرائح تظهر في أعلى الصفحة الرئيسية بالترتيب. إن لم توجد شرائح نشطة يظهر البانر الافتراضي. المقاس المناسب للصورة 1600×800.
+        </p>
+        <button onClick={openNew} className={btnPrimary} data-testid="button-add-hero"><Plus size={16} /> إضافة شريحة</button>
+      </div>
+      {error && !editing && <p className="mb-4 rounded-xl bg-destructive/10 p-3 text-sm text-destructive" role="alert">{error}</p>}
+      <ListState q={slides} empty={!slides.data?.length}>
+        <ul className="space-y-3" data-testid="hero-list">
+          {slides.data?.map((slide) => (
+            <li key={slide.id} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-3 sm:flex-row sm:items-center">
+              <img src={img(slide.imageUrl) ?? ''} alt="" loading="lazy" className="aspect-[2/1] w-full shrink-0 rounded-xl bg-muted object-cover sm:w-40" />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold">{slide.titleArabic}</p>
+                {slide.subtitleArabic && <p className="truncate text-sm text-muted-foreground">{slide.subtitleArabic}</p>}
+                <div className="mt-2 flex flex-wrap gap-2 text-xs">
+                  <button onClick={() => toggleActive(slide)} className={`cursor-pointer rounded-full px-2.5 py-1 font-bold ${slide.active ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`} data-testid={`button-toggle-hero-${slide.id}`}>
+                    {slide.active ? 'ظاهرة' : 'مخفية'}
+                  </button>
+                  <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">الترتيب: {slide.sortOrder}</span>
+                  {slide.linkUrl && <span className="truncate rounded-full bg-muted px-2.5 py-1 font-mono text-muted-foreground" dir="ltr">{slide.linkUrl}</span>}
+                </div>
+              </div>
+              <div className="flex shrink-0 gap-2">
+                <button onClick={() => openEdit(slide)} className={btnGhost} data-testid={`button-edit-hero-${slide.id}`}><Pencil size={16} /> تعديل</button>
+                <button onClick={() => { setError(''); setToDelete(slide); }} className={`${btnGhost} text-destructive`} data-testid={`button-delete-hero-${slide.id}`}><Trash2 size={16} /> حذف</button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </ListState>
+
+      {editing && (
+        <Modal title={editing === 'new' ? 'شريحة جديدة' : 'تعديل الشريحة'} onClose={() => setEditing(null)}>
+          <form onSubmit={(event) => { event.preventDefault(); save(); }} className="space-y-3">
+            <Field label="صورة الشريحة">
+              <Suspense fallback={<div className="skel h-24" />}>
+                <ImageUploadField value={draft.imageUrl} onChange={(url) => setDraft((d) => ({ ...d, imageUrl: url }))} onBusy={setUploading} />
+              </Suspense>
+            </Field>
+            <Field label="العنوان"><input className={inputCls} maxLength={120} value={draft.titleArabic} onChange={set('titleArabic')} required data-testid="input-hero-title" /></Field>
+            <Field label="نص فرعي (اختياري)"><input className={inputCls} maxLength={240} value={draft.subtitleArabic} onChange={set('subtitleArabic')} data-testid="input-hero-subtitle" /></Field>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="نص الزر (اختياري)"><input className={inputCls} maxLength={40} value={draft.ctaLabelArabic} onChange={set('ctaLabelArabic')} placeholder="تسوّق الآن" data-testid="input-hero-cta" /></Field>
+              <Field label="الرابط (اختياري)"><input className={inputCls} dir="ltr" maxLength={512} value={draft.linkUrl} onChange={set('linkUrl')} placeholder="/store?category=3" data-testid="input-hero-link" /></Field>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <Field label="ترتيب الظهور"><input type="number" min={0} max={9999} step={1} className={inputCls} value={draft.sortOrder} onChange={set('sortOrder')} data-testid="input-hero-order" /></Field>
+              <label className="flex cursor-pointer items-center gap-2 self-end pb-3 text-sm font-semibold">
+                <input type="checkbox" checked={draft.active} onChange={(event) => setDraft((d) => ({ ...d, active: event.target.checked }))} data-testid="checkbox-hero-active" />
+                إظهار للزوار
+              </label>
+            </div>
+            {error && <p className="text-sm text-destructive" role="alert" data-testid="hero-form-error">{error}</p>}
+            <button type="submit" disabled={uploading || create.isPending || update.isPending} className={`${btnPrimary} w-full`} data-testid="button-save-hero">
+              {create.isPending || update.isPending ? '...' : 'حفظ'}
+            </button>
+          </form>
+        </Modal>
+      )}
+      {toDelete && (
+        <ConfirmDelete label={toDelete.titleArabic} pending={remove.isPending} error={error}
+          onCancel={() => setToDelete(null)} onConfirm={() => remove.mutate({ id: toDelete.id }, callbacks)} />
       )}
     </Gate>
   );

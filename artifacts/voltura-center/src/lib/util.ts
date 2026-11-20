@@ -11,6 +11,8 @@ import {
   getListAdminTagsQueryKey,
   getListAdminOrdersQueryKey,
   getGetAdminSummaryQueryKey,
+  getListHeroSlidesQueryKey,
+  getListAdminHeroSlidesQueryKey,
 } from '@workspace/api-client-react';
 
 export const btnPrimary =
@@ -34,6 +36,8 @@ export function invalidateAll(qc: QueryClient) {
     getListAdminTagsQueryKey(),
     getListAdminOrdersQueryKey(),
     getGetAdminSummaryQueryKey(),
+    getListHeroSlidesQueryKey(),
+    getListAdminHeroSlidesQueryKey(),
   ];
   keys.forEach((k) => qc.invalidateQueries({ queryKey: k }));
   qc.invalidateQueries({

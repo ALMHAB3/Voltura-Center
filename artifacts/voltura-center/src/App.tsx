@@ -35,6 +35,9 @@ const AdminTagsPage = lazy(() =>
 const AdminOrdersPage = lazy(() =>
   import('@/pages/admin').then((module) => ({ default: module.AdminOrdersPage })),
 );
+const AdminHeroPage = lazy(() =>
+  import('@/pages/admin').then((module) => ({ default: module.AdminHeroPage })),
+);
 const AdminAnnouncementsPage = lazy(() =>
   import('@/pages/admin').then((module) => ({ default: module.AdminAnnouncementsPage })),
 );
@@ -110,6 +113,7 @@ function SupabaseProviderWithRoutes() {
                 <Route path="/admin/access" component={AdminAccessPage} />
                 <Route path="/admin/orders" component={AdminOrdersPage} />
                 <Route path="/admin/announcements" component={AdminAnnouncementsPage} />
+                <Route path="/admin/hero" component={AdminHeroPage} />
                 <Route component={NotFound} />
               </Switch>
             </Suspense>
