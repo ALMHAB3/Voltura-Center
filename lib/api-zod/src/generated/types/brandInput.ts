@@ -11,4 +11,9 @@ export interface BrandInput {
   name: string;
   /** @minLength 1 */
   slug: string;
+  /**
+     * @maxLength 1024
+     * @nullable
+     */
+  logoUrl?: string | null;
 }

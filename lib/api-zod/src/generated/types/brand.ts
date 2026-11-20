@@ -10,4 +10,6 @@ export interface Brand {
   id: string;
   name: string;
   slug: string;
+  /** @nullable */
+  logoUrl: string | null;
 }

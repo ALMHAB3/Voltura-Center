@@ -383,7 +383,8 @@ export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
 export const ListBrandsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "slug": zod.string()
+  "slug": zod.string(),
+  "logoUrl": zod.string().nullable()
 })
 export const ListBrandsResponse = zod.array(ListBrandsResponseItem)
 
@@ -416,6 +417,26 @@ export const ListAnnouncementsResponseItem = zod.object({
   "sortOrder": zod.number().int().min(listAnnouncementsResponseSortOrderMin)
 })
 export const ListAnnouncementsResponse = zod.array(ListAnnouncementsResponseItem)
+
+
+/**
+ * @summary List active storefront hero slides
+ */
+export const listHeroSlidesResponseSortOrderMin = 0;
+
+
+
+export const ListHeroSlidesResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "imageUrl": zod.string(),
+  "titleArabic": zod.string(),
+  "subtitleArabic": zod.string().nullable(),
+  "ctaLabelArabic": zod.string().nullable(),
+  "linkUrl": zod.string().nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(listHeroSlidesResponseSortOrderMin)
+})
+export const ListHeroSlidesResponse = zod.array(ListHeroSlidesResponseItem)
 
 
 /**
@@ -902,7 +923,8 @@ export const DeleteCategoryResponse = zod.void()
 export const ListAdminBrandsResponseItem = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "slug": zod.string()
+  "slug": zod.string(),
+  "logoUrl": zod.string().nullable()
 })
 export const ListAdminBrandsResponse = zod.array(ListAdminBrandsResponseItem)
 
@@ -912,17 +934,21 @@ export const ListAdminBrandsResponse = zod.array(ListAdminBrandsResponseItem)
  */
 
 
+export const createBrandBodyLogoUrlMax = 1024;
+
 
 
 export const CreateBrandBody = zod.object({
   "name": zod.string().min(1),
-  "slug": zod.string().min(1)
+  "slug": zod.string().min(1),
+  "logoUrl": zod.string().max(createBrandBodyLogoUrlMax).nullish()
 })
 
 export const CreateBrandResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "slug": zod.string()
+  "slug": zod.string(),
+  "logoUrl": zod.string().nullable()
 })
 
 
@@ -935,17 +961,21 @@ export const UpdateBrandParams = zod.object({
 
 
 
+export const updateBrandBodyLogoUrlMax = 1024;
+
 
 
 export const UpdateBrandBody = zod.object({
   "name": zod.string().min(1).optional(),
-  "slug": zod.string().min(1).optional()
+  "slug": zod.string().min(1).optional(),
+  "logoUrl": zod.string().max(updateBrandBodyLogoUrlMax).nullish()
 })
 
 export const UpdateBrandResponse = zod.object({
   "id": zod.string(),
   "name": zod.string(),
-  "slug": zod.string()
+  "slug": zod.string(),
+  "logoUrl": zod.string().nullable()
 })
 
 
@@ -1129,6 +1159,128 @@ export const DeleteAnnouncementParams = zod.object({
 })
 
 export const DeleteAnnouncementResponse = zod.void()
+
+
+/**
+ * @summary List storefront hero slides for management
+ */
+export const listAdminHeroSlidesResponseSortOrderMin = 0;
+
+
+
+export const ListAdminHeroSlidesResponseItem = zod.object({
+  "id": zod.string().uuid(),
+  "imageUrl": zod.string(),
+  "titleArabic": zod.string(),
+  "subtitleArabic": zod.string().nullable(),
+  "ctaLabelArabic": zod.string().nullable(),
+  "linkUrl": zod.string().nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(listAdminHeroSlidesResponseSortOrderMin)
+})
+export const ListAdminHeroSlidesResponse = zod.array(ListAdminHeroSlidesResponseItem)
+
+
+/**
+ * @summary Create a storefront hero slide
+ */
+export const createHeroSlideBodyImageUrlMax = 1024;
+
+export const createHeroSlideBodyTitleArabicMax = 120;
+
+export const createHeroSlideBodySubtitleArabicMax = 240;
+
+export const createHeroSlideBodyCtaLabelArabicMax = 40;
+
+export const createHeroSlideBodyLinkUrlMax = 512;
+
+export const createHeroSlideBodySortOrderMin = 0;
+export const createHeroSlideBodySortOrderMax = 9999;
+
+
+
+export const CreateHeroSlideBody = zod.object({
+  "imageUrl": zod.string().min(1).max(createHeroSlideBodyImageUrlMax),
+  "titleArabic": zod.string().min(1).max(createHeroSlideBodyTitleArabicMax),
+  "subtitleArabic": zod.string().max(createHeroSlideBodySubtitleArabicMax).nullish(),
+  "ctaLabelArabic": zod.string().max(createHeroSlideBodyCtaLabelArabicMax).nullish(),
+  "linkUrl": zod.string().max(createHeroSlideBodyLinkUrlMax).nullish(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(createHeroSlideBodySortOrderMin).max(createHeroSlideBodySortOrderMax).optional()
+})
+
+export const createHeroSlideResponseSortOrderMin = 0;
+
+
+
+export const CreateHeroSlideResponse = zod.object({
+  "id": zod.string().uuid(),
+  "imageUrl": zod.string(),
+  "titleArabic": zod.string(),
+  "subtitleArabic": zod.string().nullable(),
+  "ctaLabelArabic": zod.string().nullable(),
+  "linkUrl": zod.string().nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(createHeroSlideResponseSortOrderMin)
+})
+
+
+/**
+ * @summary Update a storefront hero slide
+ */
+export const UpdateHeroSlideParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const updateHeroSlideBodyImageUrlMax = 1024;
+
+export const updateHeroSlideBodyTitleArabicMax = 120;
+
+export const updateHeroSlideBodySubtitleArabicMax = 240;
+
+export const updateHeroSlideBodyCtaLabelArabicMax = 40;
+
+export const updateHeroSlideBodyLinkUrlMax = 512;
+
+export const updateHeroSlideBodySortOrderMin = 0;
+export const updateHeroSlideBodySortOrderMax = 9999;
+
+
+
+export const UpdateHeroSlideBody = zod.object({
+  "imageUrl": zod.string().min(1).max(updateHeroSlideBodyImageUrlMax).optional(),
+  "titleArabic": zod.string().min(1).max(updateHeroSlideBodyTitleArabicMax).optional(),
+  "subtitleArabic": zod.string().max(updateHeroSlideBodySubtitleArabicMax).nullish(),
+  "ctaLabelArabic": zod.string().max(updateHeroSlideBodyCtaLabelArabicMax).nullish(),
+  "linkUrl": zod.string().max(updateHeroSlideBodyLinkUrlMax).nullish(),
+  "active": zod.boolean().optional(),
+  "sortOrder": zod.number().int().min(updateHeroSlideBodySortOrderMin).max(updateHeroSlideBodySortOrderMax).optional()
+})
+
+export const updateHeroSlideResponseSortOrderMin = 0;
+
+
+
+export const UpdateHeroSlideResponse = zod.object({
+  "id": zod.string().uuid(),
+  "imageUrl": zod.string(),
+  "titleArabic": zod.string(),
+  "subtitleArabic": zod.string().nullable(),
+  "ctaLabelArabic": zod.string().nullable(),
+  "linkUrl": zod.string().nullable(),
+  "active": zod.boolean(),
+  "sortOrder": zod.number().int().min(updateHeroSlideResponseSortOrderMin)
+})
+
+
+/**
+ * @summary Delete a storefront hero slide
+ */
+export const DeleteHeroSlideParams = zod.object({
+  "id": zod.coerce.string().uuid()
+})
+
+export const DeleteHeroSlideResponse = zod.void()
 
 
 /**

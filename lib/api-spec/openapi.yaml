@@ -299,6 +299,20 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Announcement"
+  /hero-slides:
+    get:
+      operationId: listHeroSlides
+      tags: [catalog]
+      summary: List active storefront hero slides
+      responses:
+        "200":
+          description: Active hero slides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeroSlide"
   /orders:
     post:
       operationId: createOrder
@@ -942,6 +956,104 @@ paths:
           $ref: "#/components/responses/Forbidden"
         "404":
           $ref: "#/components/responses/NotFound"
+  /admin/hero-slides:
+    get:
+      operationId: listAdminHeroSlides
+      tags: [admin]
+      summary: List storefront hero slides for management
+      security:
+        - SupabaseBearer: []
+      responses:
+        "200":
+          description: Hero slides
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HeroSlide"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      operationId: createHeroSlide
+      tags: [admin]
+      summary: Create a storefront hero slide
+      security:
+        - SupabaseBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeroSlideInput"
+      responses:
+        "201":
+          description: Created hero slide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeroSlide"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+  /admin/hero-slides/{id}:
+    patch:
+      operationId: updateHeroSlide
+      tags: [admin]
+      summary: Update a storefront hero slide
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HeroSlideUpdate"
+      responses:
+        "200":
+          description: Updated hero slide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HeroSlide"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    delete:
+      operationId: deleteHeroSlide
+      tags: [admin]
+      summary: Delete a storefront hero slide
+      security:
+        - SupabaseBearer: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204":
+          description: Hero slide deleted
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
   /admin/orders:
     get:
       operationId: listAdminOrders
@@ -1170,18 +1282,21 @@ components:
         id: { type: string }
         name: { type: string }
         slug: { type: string }
-      required: [id, name, slug]
+        logoUrl: { type: string, nullable: true }
+      required: [id, name, slug, logoUrl]
     BrandInput:
       type: object
       properties:
         name: { type: string, minLength: 1 }
         slug: { type: string, minLength: 1 }
+        logoUrl: { type: string, nullable: true, maxLength: 1024 }
       required: [name, slug]
     BrandUpdate:
       type: object
       properties:
         name: { type: string, minLength: 1 }
         slug: { type: string, minLength: 1 }
+        logoUrl: { type: string, nullable: true, maxLength: 1024 }
     Tag:
       type: object
       properties:
@@ -1228,6 +1343,39 @@ components:
       properties:
         messageArabic: { type: string, minLength: 1, maxLength: 240 }
         messageEnglish: { type: string, minLength: 1, maxLength: 240 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999 }
+    HeroSlide:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        imageUrl: { type: string }
+        titleArabic: { type: string }
+        subtitleArabic: { type: string, nullable: true }
+        ctaLabelArabic: { type: string, nullable: true }
+        linkUrl: { type: string, nullable: true }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0 }
+      required: [id, imageUrl, titleArabic, subtitleArabic, ctaLabelArabic, linkUrl, active, sortOrder]
+    HeroSlideInput:
+      type: object
+      properties:
+        imageUrl: { type: string, minLength: 1, maxLength: 1024 }
+        titleArabic: { type: string, minLength: 1, maxLength: 120 }
+        subtitleArabic: { type: string, nullable: true, maxLength: 240 }
+        ctaLabelArabic: { type: string, nullable: true, maxLength: 40 }
+        linkUrl: { type: string, nullable: true, maxLength: 512 }
+        active: { type: boolean }
+        sortOrder: { type: integer, minimum: 0, maximum: 9999 }
+      required: [imageUrl, titleArabic, active]
+    HeroSlideUpdate:
+      type: object
+      properties:
+        imageUrl: { type: string, minLength: 1, maxLength: 1024 }
+        titleArabic: { type: string, minLength: 1, maxLength: 120 }
+        subtitleArabic: { type: string, nullable: true, maxLength: 240 }
+        ctaLabelArabic: { type: string, nullable: true, maxLength: 40 }
+        linkUrl: { type: string, nullable: true, maxLength: 512 }
         active: { type: boolean }
         sortOrder: { type: integer, minimum: 0, maximum: 9999 }
     Product:

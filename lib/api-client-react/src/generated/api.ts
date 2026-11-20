@@ -50,6 +50,9 @@ import type {
   ForbiddenResponse,
   GetRewardsParams,
   HealthStatus,
+  HeroSlide,
+  HeroSlideInput,
+  HeroSlideUpdate,
   ImageCleanupCounts,
   ImageUploadCompletion,
   InventoryLegacyImagesParams,
@@ -1875,6 +1878,107 @@ export function useListAnnouncements<TData = Awaited<ReturnType<typeof listAnnou
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListAnnouncementsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListHeroSlidesUrl = () => {
+
+
+
+
+  return `/api/hero-slides`
+}
+
+/**
+ * @summary List active storefront hero slides
+ */
+export const listHeroSlides = async ( options?: Parameters<typeof customFetch>[1]): Promise<HeroSlide[]> => {
+
+  return customFetch<HeroSlide[]>(getListHeroSlidesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListHeroSlidesQueryKey = () => {
+    return [
+    `/api/hero-slides`
+    ] as const;
+    }
+
+
+export const getListHeroSlidesQueryOptions = <TData = Awaited<ReturnType<typeof listHeroSlides>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListHeroSlidesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listHeroSlides>>> = ({ signal }) => listHeroSlides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListHeroSlidesQueryResult = NonNullable<Awaited<ReturnType<typeof listHeroSlides>>>
+export type ListHeroSlidesQueryError = ErrorType<unknown>
+
+
+export function useListHeroSlides<TData = Awaited<ReturnType<typeof listHeroSlides>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHeroSlides>>,
+          TError,
+          Awaited<ReturnType<typeof listHeroSlides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHeroSlides<TData = Awaited<ReturnType<typeof listHeroSlides>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listHeroSlides>>,
+          TError,
+          Awaited<ReturnType<typeof listHeroSlides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListHeroSlides<TData = Awaited<ReturnType<typeof listHeroSlides>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List active storefront hero slides
+ */
+
+export function useListHeroSlides<TData = Awaited<ReturnType<typeof listHeroSlides>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListHeroSlidesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -4421,6 +4525,358 @@ export const useDeleteAnnouncement = <TError = ErrorType<UnauthorizedResponse | 
         TContext
       > => {
       return useMutation(getDeleteAnnouncementMutationOptions(options), queryClient);
+    }
+
+export const getListAdminHeroSlidesUrl = () => {
+
+
+
+
+  return `/api/admin/hero-slides`
+}
+
+/**
+ * @summary List storefront hero slides for management
+ */
+export const listAdminHeroSlides = async ( options?: Parameters<typeof customFetch>[1]): Promise<HeroSlide[]> => {
+
+  return customFetch<HeroSlide[]>(getListAdminHeroSlidesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListAdminHeroSlidesQueryKey = () => {
+    return [
+    `/api/admin/hero-slides`
+    ] as const;
+    }
+
+
+export const getListAdminHeroSlidesQueryOptions = <TData = Awaited<ReturnType<typeof listAdminHeroSlides>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListAdminHeroSlidesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listAdminHeroSlides>>> = ({ signal }) => listAdminHeroSlides({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListAdminHeroSlidesQueryResult = NonNullable<Awaited<ReturnType<typeof listAdminHeroSlides>>>
+export type ListAdminHeroSlidesQueryError = ErrorType<UnauthorizedResponse | ForbiddenResponse>
+
+
+export function useListAdminHeroSlides<TData = Awaited<ReturnType<typeof listAdminHeroSlides>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminHeroSlides>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminHeroSlides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminHeroSlides<TData = Awaited<ReturnType<typeof listAdminHeroSlides>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listAdminHeroSlides>>,
+          TError,
+          Awaited<ReturnType<typeof listAdminHeroSlides>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListAdminHeroSlides<TData = Awaited<ReturnType<typeof listAdminHeroSlides>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary List storefront hero slides for management
+ */
+
+export function useListAdminHeroSlides<TData = Awaited<ReturnType<typeof listAdminHeroSlides>>, TError = ErrorType<UnauthorizedResponse | ForbiddenResponse>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listAdminHeroSlides>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListAdminHeroSlidesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getCreateHeroSlideUrl = () => {
+
+
+
+
+  return `/api/admin/hero-slides`
+}
+
+/**
+ * @summary Create a storefront hero slide
+ */
+export const createHeroSlide = async (heroSlideInput: HeroSlideInput, options?: Parameters<typeof customFetch>[1]): Promise<HeroSlide> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HeroSlide>(getCreateHeroSlideUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(heroSlideInput)
+  }
+);}
+
+
+
+
+
+export const getCreateHeroSlideMutationKey = () => ['createHeroSlide'] as const;
+
+export const getCreateHeroSlideMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHeroSlide>>, TError,CreateHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createHeroSlide>>, TError,CreateHeroSlideMutationVariables, TContext> => {
+
+const mutationKey = getCreateHeroSlideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createHeroSlide>>, CreateHeroSlideMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createHeroSlide(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateHeroSlideMutationResult = NonNullable<Awaited<ReturnType<typeof createHeroSlide>>>
+    export type CreateHeroSlideMutationBody = BodyType<HeroSlideInput>
+    export type CreateHeroSlideMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>
+    export type CreateHeroSlideMutationVariables = {data: BodyType<HeroSlideInput>}
+
+    /**
+ * @summary Create a storefront hero slide
+ */
+export const useCreateHeroSlide = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createHeroSlide>>, TError,CreateHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createHeroSlide>>,
+        TError,
+        CreateHeroSlideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateHeroSlideMutationOptions(options), queryClient);
+    }
+
+export const getUpdateHeroSlideUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/hero-slides/${id}`
+}
+
+/**
+ * @summary Update a storefront hero slide
+ */
+export const updateHeroSlide = async (id: string,
+    heroSlideUpdate: HeroSlideUpdate, options?: Parameters<typeof customFetch>[1]): Promise<HeroSlide> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<HeroSlide>(getUpdateHeroSlideUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(heroSlideUpdate)
+  }
+);}
+
+
+
+
+
+export const getUpdateHeroSlideMutationKey = () => ['updateHeroSlide'] as const;
+
+export const getUpdateHeroSlideMutationOptions = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHeroSlide>>, TError,UpdateHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateHeroSlide>>, TError,UpdateHeroSlideMutationVariables, TContext> => {
+
+const mutationKey = getUpdateHeroSlideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateHeroSlide>>, UpdateHeroSlideMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateHeroSlide(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateHeroSlideMutationResult = NonNullable<Awaited<ReturnType<typeof updateHeroSlide>>>
+    export type UpdateHeroSlideMutationBody = BodyType<HeroSlideUpdate>
+    export type UpdateHeroSlideMutationError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type UpdateHeroSlideMutationVariables = {id: string;data: BodyType<HeroSlideUpdate>}
+
+    /**
+ * @summary Update a storefront hero slide
+ */
+export const useUpdateHeroSlide = <TError = ErrorType<BadRequestResponse | UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateHeroSlide>>, TError,UpdateHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateHeroSlide>>,
+        TError,
+        UpdateHeroSlideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateHeroSlideMutationOptions(options), queryClient);
+    }
+
+export const getDeleteHeroSlideUrl = (id: string,) => {
+
+
+
+
+  return `/api/admin/hero-slides/${id}`
+}
+
+/**
+ * @summary Delete a storefront hero slide
+ */
+export const deleteHeroSlide = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<void> => {
+
+  return customFetch<void>(getDeleteHeroSlideUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteHeroSlideMutationKey = () => ['deleteHeroSlide'] as const;
+
+export const getDeleteHeroSlideMutationOptions = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHeroSlide>>, TError,DeleteHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteHeroSlide>>, TError,DeleteHeroSlideMutationVariables, TContext> => {
+
+const mutationKey = getDeleteHeroSlideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteHeroSlide>>, DeleteHeroSlideMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteHeroSlide(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteHeroSlideMutationResult = NonNullable<Awaited<ReturnType<typeof deleteHeroSlide>>>
+
+    export type DeleteHeroSlideMutationError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>
+    export type DeleteHeroSlideMutationVariables = {id: string}
+
+    /**
+ * @summary Delete a storefront hero slide
+ */
+export const useDeleteHeroSlide = <TError = ErrorType<UnauthorizedResponse | ForbiddenResponse | NotFoundResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteHeroSlide>>, TError,DeleteHeroSlideMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteHeroSlide>>,
+        TError,
+        DeleteHeroSlideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteHeroSlideMutationOptions(options), queryClient);
     }
 
 export const getListAdminOrdersUrl = (params?: ListAdminOrdersParams,) => {

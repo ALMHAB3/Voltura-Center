@@ -126,6 +126,8 @@ export interface Brand {
   id: string;
   name: string;
   slug: string;
+  /** @nullable */
+  logoUrl: string | null;
 }
 
 export interface BrandInput {
@@ -133,6 +135,11 @@ export interface BrandInput {
   name: string;
   /** @minLength 1 */
   slug: string;
+  /**
+     * @maxLength 1024
+     * @nullable
+     */
+  logoUrl?: string | null;
 }
 
 export interface BrandUpdate {
@@ -140,6 +147,11 @@ export interface BrandUpdate {
   name?: string;
   /** @minLength 1 */
   slug?: string;
+  /**
+     * @maxLength 1024
+     * @nullable
+     */
+  logoUrl?: string | null;
 }
 
 export interface Tag {
@@ -211,6 +223,89 @@ export interface AnnouncementUpdate {
      * @maxLength 240
      */
   messageEnglish?: string;
+  active?: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sortOrder?: number;
+}
+
+export interface HeroSlide {
+  id: string;
+  imageUrl: string;
+  titleArabic: string;
+  /** @nullable */
+  subtitleArabic: string | null;
+  /** @nullable */
+  ctaLabelArabic: string | null;
+  /** @nullable */
+  linkUrl: string | null;
+  active: boolean;
+  /** @minimum 0 */
+  sortOrder: number;
+}
+
+export interface HeroSlideInput {
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  imageUrl: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  titleArabic: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  subtitleArabic?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  ctaLabelArabic?: string | null;
+  /**
+     * @maxLength 512
+     * @nullable
+     */
+  linkUrl?: string | null;
+  active: boolean;
+  /**
+     * @minimum 0
+     * @maximum 9999
+     */
+  sortOrder?: number;
+}
+
+export interface HeroSlideUpdate {
+  /**
+     * @minLength 1
+     * @maxLength 1024
+     */
+  imageUrl?: string;
+  /**
+     * @minLength 1
+     * @maxLength 120
+     */
+  titleArabic?: string;
+  /**
+     * @maxLength 240
+     * @nullable
+     */
+  subtitleArabic?: string | null;
+  /**
+     * @maxLength 40
+     * @nullable
+     */
+  ctaLabelArabic?: string | null;
+  /**
+     * @maxLength 512
+     * @nullable
+     */
+  linkUrl?: string | null;
   active?: boolean;
   /**
      * @minimum 0
