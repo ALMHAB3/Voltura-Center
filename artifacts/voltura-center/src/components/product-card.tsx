@@ -1,21 +1,28 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { motion } from 'framer-motion';
-import { Check, Gamepad2, Flame, RefreshCw, SearchX, ShoppingCart } from 'lucide-react';
+import { Check, Clock, Eye, Flame, Gamepad2, RefreshCw, SearchX, ShoppingCart, TrendingDown } from 'lucide-react';
 import type { Product } from '@workspace/api-client-react';
 import { useLang, money, img } from '@/lib/i18n';
 import { useCart } from '@/lib/cart';
 import { btnDark } from '@/lib/util';
+import { productBadges } from '@/lib/product-badges';
 
 export function ProductImage({ p, className = '' }: { p: Pick<Product, 'imageUrl' | 'nameArabic' | 'nameEnglish'>; className?: string }) {
   const { lang } = useLang();
   const src = img(p.imageUrl);
   return (
-    <div className={`relative overflow-hidden bg-white ${className}`}>
+    <div className={`relative overflow-hidden bg-muted ${className}`}>
       {src ? (
-        <img src={src} alt={lang === 'ar' ? p.nameArabic : p.nameEnglish} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
+        <img
+          src={src}
+          alt={lang === 'ar' ? p.nameArabic : p.nameEnglish}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-contain p-4 transition duration-500 group-hover:scale-105"
+        />
       ) : (
-        <div className="flex h-full w-full items-center justify-center text-muted-foreground/40">
+        <div className="flex h-full w-full items-center justify-center text-muted-foreground/50">
           <Gamepad2 size={48} strokeWidth={1.3} />
         </div>
       )}
@@ -23,11 +30,14 @@ export function ProductImage({ p, className = '' }: { p: Pick<Product, 'imageUrl
   );
 }
 
+const badge = 'flex w-fit items-center gap-1 rounded-md px-2 py-1 text-[11px] font-bold leading-none';
+
 export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
-  const { t, lang } = useLang();
+  const { lang } = useLang();
   const { add } = useCart();
   const [flash, setFlash] = useState<string | null>(null);
-  const out = p.stock <= 0;
+  const b = productBadges(p);
+  const href = `/product/${p.id}`;
   const onAdd = () => {
     const r = add(p, 1);
     setFlash(r);
@@ -35,45 +45,75 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
   };
   return (
     <motion.article
-      initial={{ opacity: 0, y: 16 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ delay: Math.min(index, 8) * 0.04 }}
-      className="store-card group flex flex-col overflow-hidden rounded-[1.35rem] border border-card-border bg-card"
+      className="group flex flex-col overflow-hidden rounded-xl border border-card-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)]"
       data-testid={`card-product-${p.id}`}
     >
-      <Link href={`/product/${p.id}`} className="relative block" data-testid={`link-product-${p.id}`}>
+      <Link href={href} className="relative block" data-testid={`link-product-${p.id}`} tabIndex={-1} aria-hidden="true">
         <ProductImage p={p} className="aspect-square" />
-        <div className="absolute start-2.5 top-2.5 flex flex-col gap-1.5">
-          {p.discountPercent > 0 && <span className="rounded-full bg-accent px-2.5 py-1 text-[10px] font-bold text-white">-{p.discountPercent}%</span>}
-          {p.trending && !p.discountPercent && <span className="flex items-center gap-1 rounded-full bg-primary px-2.5 py-1 text-[10px] font-bold text-white"><Flame size={11} /> رائج</span>}
-          {out && <span className="rounded-full bg-background px-2.5 py-1 text-[10px] font-bold">{t('نفد', 'Sold out')}</span>}
+        <div className="absolute bottom-2.5 start-2.5 flex flex-col items-start gap-1.5">
+          {b.discount && (
+            <span className={`${badge} bg-accent text-accent-foreground`} dir="ltr">
+              <TrendingDown size={12} aria-hidden="true" />-{b.discount}%
+            </span>
+          )}
+          {b.trending && (
+            <span className={`${badge} bg-primary text-primary-foreground`}>
+              <Flame size={12} aria-hidden="true" />رائج
+            </span>
+          )}
+          {b.limited && (
+            <span className={`${badge} border border-accent-ink/40 bg-card text-accent-ink`}>
+              <Clock size={12} aria-hidden="true" />كمية محدودة
+            </span>
+          )}
         </div>
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-3">
-        <span className="w-fit rounded-full bg-muted px-2.5 py-1 text-[10px] font-bold text-muted-foreground">{p.categoryNameArabic || 'إكسسوارات'}</span>
-        <Link href={`/product/${p.id}`} className="line-clamp-2 min-h-[2.7em] text-[13px] font-bold leading-[1.4]">
+      <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">
+        {p.brandName && <span className="text-xs text-muted-foreground" dir="ltr">{p.brandName}</span>}
+        <Link href={href} className="line-clamp-2 min-h-[2.8em] text-sm font-bold leading-[1.4] hover:text-accent-ink">
           {p.nameEnglish || p.nameArabic}
         </Link>
-        <div className="mt-auto flex items-baseline justify-between gap-1 pt-2">
-          <span className="font-display text-sm font-bold md:text-base" data-testid={`text-price-${p.id}`}>{money(p.price, lang)}</span>
-          {p.discountPercent > 0 && <span className="text-[11px] text-destructive line-through">{money(p.basePrice, lang)}</span>}
+        <div className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-2">
+          <span className="text-lg font-black leading-none" data-testid={`text-price-${p.id}`}>{money(p.price, lang)}</span>
+          {b.discount && <span className="text-xs text-muted-foreground line-through">{money(p.basePrice, lang)}</span>}
         </div>
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <span className={`flex items-center gap-1 text-[10px] font-bold ${out ? 'text-destructive' : 'text-emerald-700'}`}>{!out && <span className="h-1.5 w-1.5 rounded-full bg-emerald-600" />}{out ? 'نفد المخزون' : 'متوفر'}</span>
+        <div className="mt-3 flex items-center gap-2">
           <button
+            type="button"
             onClick={onAdd}
-            disabled={out}
-            aria-label="أضف إلى السلة"
+            disabled={b.soldOut}
             data-testid={`button-add-${p.id}`}
-            className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-primary px-2 text-[11px] font-bold text-primary-foreground transition active:scale-[.98] disabled:opacity-40 sm:max-w-[9rem] sm:text-xs"
+            className={`flex h-10 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold transition active:scale-[.98] sm:text-sm ${
+              b.soldOut
+                ? 'cursor-not-allowed bg-muted text-muted-foreground'
+                : 'bg-primary text-primary-foreground shadow-[var(--shadow-primary)] hover:brightness-95'
+            }`}
           >
-            <motion.span key={flash ?? 'idle'} initial={{ scale: 0.4, rotate: -90 }} animate={{ scale: 1, rotate: 0 }}>
-              {flash === 'added' ? <Check size={15} /> : <ShoppingCart size={14} />}
-            </motion.span>
-            <span>{flash === 'added' ? 'أضيفت' : 'أضف للسلة'}</span>
+            {b.soldOut ? (
+              'نفد المخزون'
+            ) : (
+              <>
+                <motion.span key={flash ?? 'idle'} initial={{ scale: 0.4 }} animate={{ scale: 1 }} aria-hidden="true">
+                  {flash === 'added' ? <Check size={16} /> : <ShoppingCart size={16} />}
+                </motion.span>
+                <span>{flash === 'added' ? 'أضيفت' : 'أضف للسلة'}</span>
+              </>
+            )}
           </button>
+          {!b.soldOut && (
+            <Link
+              href={href}
+              aria-label="عرض المنتج"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border text-foreground transition hover:border-foreground"
+            >
+              <Eye size={17} />
+            </Link>
+          )}
         </div>
-        {flash === 'limit' && <div role="status" className="text-[11px] text-accent">وصلت للحد المتاح</div>}
+        {flash === 'limit' && <div role="status" className="pt-1 text-[11px] text-accent-ink">وصلت للحد المتاح</div>}
       </div>
     </motion.article>
   );
