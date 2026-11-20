@@ -9,9 +9,10 @@
     "start": "node --env-file-if-exists=../../.env --enable-source-maps ./dist/index.mjs",
     "cleanup-images": "node --enable-source-maps ./dist/image-cleanup-cli.mjs",
     "test:cleanup": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/image-cleanup.test.ts",
-    "test:store": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/admin-authorization.test.ts ../artifacts/api-server/src/lib/store-compat.test.ts",
+    "test:store": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/admin-authorization.test.ts ../artifacts/api-server/src/lib/store-compat.test.ts ../artifacts/api-server/src/lib/pricing.test.ts",
     "test:cleanup:storage": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/lib/image-cleanup.test.ts --real-storage",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:pricing": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/pricing.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

@@ -1,6 +1,7 @@
 import { pool } from "@workspace/db";
 import { randomBytes, createHash } from "node:crypto";
 import { normalizePhone } from "./phone";
+import { discountedLydSql } from "./pricing";
 import { transaction, setting, saveSetting, StoreError, iso, type StoreClient } from "./store-db";
 
 export type DeliveryOutcome = "received" | "not_received";
@@ -127,11 +128,9 @@ export async function placeStoreOrder(data:any,client?:StoreClient) {
     for(const row of selected) {
       const discountPercent=Number(row.product.discount_percent)||0;
       const basePrice="coalesce($1::numeric,public.usd_cents_to_lyd($2::bigint,$3::numeric,$4::numeric))";
-      const discountedCents=`round((${basePrice})/$3::numeric*100*(100-$5::int)/100)::bigint`;
-      const computed=(await tx.query(`SELECT ${basePrice} AS base_price,
-        CASE WHEN $5::int=0 THEN ${basePrice}
-          ELSE public.usd_cents_to_lyd(${discountedCents},$3,$4) END AS price,
-        CASE WHEN $5::int=0 THEN $2::bigint ELSE ${discountedCents} END AS price_usd_cents`,
+      const discounted=discountedLydSql(basePrice,"$5::int");
+      const computed=(await tx.query(`SELECT ${basePrice} AS base_price,${discounted} AS price,
+        CASE WHEN $5::int=0 THEN $2::bigint ELSE round(${discounted}/$3::numeric*100)::bigint END AS price_usd_cents`,
         [row.v.price_lyd,row.v.price_usd_cents,pricing.rate,pricing.step,discountPercent])).rows[0];
       row.price=Number(computed.price);
       row.priceUsdCents=Number(computed.price_usd_cents);

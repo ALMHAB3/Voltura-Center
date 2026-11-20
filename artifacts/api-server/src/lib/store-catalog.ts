@@ -1,6 +1,7 @@
 import { pool } from "@workspace/db";
 import { randomUUID } from "node:crypto";
 import { type ProductFilters } from "./catalog";
+import { discountedLydSql } from "./pricing";
 import { transaction, setting, saveSetting, metadataLock, numericId, StoreError, iso, type StoreClient } from "./store-db";
 
 type ProductMeta = { trending?: boolean; tags?: string[]; imageHidden?: boolean; discountPercent?: number };
@@ -11,11 +12,7 @@ const priceExpression="coalesce(v.price_lyd,public.usd_cents_to_lyd(v.price_usd_
 const discountExpression=`CASE
   WHEN coalesce(m.value->>'discountPercent','') ~ '^(0|[1-9]|[1-8][0-9]|90)$'
   THEN (m.value->>'discountPercent')::int ELSE 0 END`;
-const discountedPriceExpression=`CASE WHEN ${discountExpression}=0 THEN ${priceExpression}
-  ELSE public.usd_cents_to_lyd(
-    round((${priceExpression})::numeric/public.fx_rate()*100*(100-${discountExpression})/100)::bigint,
-    public.fx_rate(),public.price_step())
-  END`;
+const discountedPriceExpression=discountedLydSql(priceExpression,discountExpression);
 const selection = `p.id::text AS id,p.name_ar AS "nameArabic",p.name_en AS "nameEnglish",
   p.description_ar AS "descriptionArabic",p.description_en AS "descriptionEnglish",p.slug,
   v.sku,p.category_id::text AS "categoryId",p.brand_id::text AS "brandId",

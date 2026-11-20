@@ -45,6 +45,18 @@ test("existing database adapter: catalog, stock, guest checkout, replay, lifecyc
       assert.equal(matches.items[0].price,price);
       await client.query("UPDATE public.product_variants SET price_lyd=$2 WHERE product_id=$1",[product.id,price]);
     });
+    await t.test("discounted prices round up to the next 5 LYD and checkout charges the shown price",async()=>{
+      const discounted=await saveProduct(null,{nameArabic:"منتج خصم",nameEnglish:"Rounding test",slug:`rounding-${token}`,
+        sku:`RND-${token}`,categoryId:category.id,brandId:null,descriptionArabic:"",descriptionEnglish:"",price:350,stock:3,
+        trending:false,featured:false,tags:[],discountPercent:11},client);
+      const shown=await storeProduct(discounted.id,client);
+      assert.equal(shown.basePrice,350);
+      assert.equal(shown.price,315);
+      const order=await placeStoreOrder({requestId:randomUUID(),customerName:"Rounding Test",region:"Tripoli",
+        deliveryAddress:"Al Fatah Street, building 12",phone:"0912345678",paymentMethod:"cash_on_delivery",
+        expectedTotalPrice:315,items:[{productId:discounted.id,quantity:1}]},client);
+      assert.equal(order.totalPrice,315);
+    });
     await t.test("admin image edits preserve gallery records and avoid duplicates",async()=>{
       const image="https://example.invalid/migration-primary.jpg";
       await saveProduct(product.id,{imageUrl:image},client);
