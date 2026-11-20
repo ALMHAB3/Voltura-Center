@@ -22,9 +22,11 @@ test("uploads referenced by hero slides or brand logos count as referenced", { s
     await pool.query(`INSERT INTO public.settings(key,value) VALUES('voltura.web.brandLogos',$1::jsonb)
       ON CONFLICT(key) DO UPDATE SET value=excluded.value`,
       [JSON.stringify({ "7": `/objects/images/${logo.toUpperCase()}` })]);
-    assert.equal(await referenced(db, upload(hero)), true, "hero slide image");
-    assert.equal(await referenced(db, upload(logo)), true, "brand logo (case-insensitive)");
-    assert.equal(await referenced(db, upload(loose)), false, "unreferenced upload");
+    await db.transaction(async (tx) => {
+      assert.equal(await referenced(tx, upload(hero)), true, "hero slide image");
+      assert.equal(await referenced(tx, upload(logo)), true, "brand logo (case-insensitive)");
+      assert.equal(await referenced(tx, upload(loose)), false, "unreferenced upload");
+    });
   } finally {
     await pool.query(`DELETE FROM public.settings WHERE key IN ('voltura.web.heroSlides','voltura.web.brandLogos')`);
     await pool.end();
