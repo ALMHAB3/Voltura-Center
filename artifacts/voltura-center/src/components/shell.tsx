@@ -128,7 +128,7 @@ function Header() {
         </nav>
         <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 md:h-[4.5rem] md:gap-6">
           <Brand />
-          <SearchForm id="search-desktop" className="hidden max-w-xl flex-1 md:block" />
+          {loc !== '/store' ? <SearchForm id="search-desktop" className="hidden max-w-xl flex-1 md:block" /> : <div className="hidden flex-1 md:block" />}
           <div className="ms-auto flex items-center gap-1 md:gap-3">
             <ThemeButton className="hidden md:flex" />
             <Link href="/track" className="hidden flex-col items-center gap-0.5 rounded-lg px-2 py-1 text-muted-foreground transition hover:text-foreground md:flex">

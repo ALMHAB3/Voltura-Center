@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import useEmblaCarousel from 'embla-carousel-react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 import { FaWhatsapp } from 'react-icons/fa';
 import type { HeroSlide } from '@workspace/api-client-react';
 import { img, WA_LINK } from '@/lib/i18n';
@@ -45,7 +45,8 @@ function prefersReducedMotion() {
 export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   const [viewport, embla] = useEmblaCarousel({ direction: 'rtl', loop: slides.length > 1 });
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
+  const [paused, setPaused] = useState(false); // hover/focus: resumes when the pointer leaves
+  const [stopped, setStopped] = useState(false); // shopper touched the slider or pressed pause
 
   useEffect(() => {
     if (!embla) return;
@@ -55,10 +56,10 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
   }, [embla]);
 
   useEffect(() => {
-    if (!embla || paused || slides.length < 2 || prefersReducedMotion()) return;
+    if (!embla || paused || stopped || slides.length < 2 || prefersReducedMotion()) return;
     const timer = window.setInterval(() => embla.scrollNext(), 6000);
     return () => window.clearInterval(timer);
-  }, [embla, paused, slides.length]);
+  }, [embla, paused, stopped, slides.length]);
 
   const go = useCallback((i: number) => embla?.scrollTo(i), [embla]);
 
@@ -72,7 +73,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
     >
-      <div ref={viewport} className="overflow-hidden rounded-2xl" dir="rtl">
+      <div ref={viewport} className="overflow-hidden rounded-2xl" dir="rtl" onPointerDown={() => setStopped(true)}>
         <div className="flex">
           {slides.map((slide, i) => {
             const src = img(slide.imageUrl);
@@ -109,6 +110,10 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
           <button type="button" onClick={() => embla?.scrollNext()} aria-label="الشريحة التالية"
             className="absolute end-3 top-1/2 hidden h-10 w-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-card/85 text-foreground shadow-md transition hover:bg-card md:flex">
             <ChevronLeft size={20} />
+          </button>
+          <button type="button" onClick={() => setStopped((v) => !v)} aria-label={stopped ? 'تشغيل التلقائي' : 'إيقاف التشغيل التلقائي'}
+            className="absolute bottom-2 end-3 z-10 flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-card/85 text-foreground shadow-md transition hover:bg-card">
+            {stopped ? <Play size={14} /> : <Pause size={14} />}
           </button>
           <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1.5">
             {slides.map((s, i) => (

@@ -13,7 +13,7 @@
     "test:cleanup:storage": "pnpm --filter @workspace/scripts exec tsx ../artifacts/api-server/src/lib/image-cleanup.test.ts --real-storage",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:pricing": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/pricing.test.ts",
-    "test:hero": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/hero-slides.test.ts ../artifacts/api-server/src/lib/store-hero.db.test.ts"
+    "test:hero": "pnpm --filter @workspace/scripts exec tsx --test ../artifacts/api-server/src/lib/hero-slides.test.ts ../artifacts/api-server/src/lib/store-hero.db.test.ts ../artifacts/api-server/src/lib/image-references.db.test.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.117.3",

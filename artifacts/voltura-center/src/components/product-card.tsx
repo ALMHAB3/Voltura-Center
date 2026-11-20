@@ -51,9 +51,12 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
       className="group flex flex-col overflow-hidden rounded-xl border border-card-border bg-card shadow-[var(--shadow-card)] transition-shadow duration-300 hover:shadow-[var(--shadow-card-hover)]"
       data-testid={`card-product-${p.id}`}
     >
-      <Link href={href} className="relative block" data-testid={`link-product-${p.id}`} tabIndex={-1} aria-hidden="true">
-        <ProductImage p={p} className="aspect-square" />
-        <div className="absolute bottom-2.5 start-2.5 flex flex-col items-start gap-1.5">
+      <div className="relative">
+        <Link href={href} className="block" data-testid={`link-product-${p.id}`} tabIndex={-1} aria-hidden="true">
+          <ProductImage p={p} className="aspect-square" />
+        </Link>
+        {/* Badges sit outside the hidden image link so screen readers announce them. */}
+        <div className="pointer-events-none absolute bottom-2.5 start-2.5 flex flex-col items-start gap-1.5">
           {b.discount && (
             <span className={`${badge} bg-accent text-accent-foreground`} dir="ltr">
               <TrendingDown size={12} aria-hidden="true" />-{b.discount}%
@@ -70,7 +73,7 @@ export function ProductCard({ p, index = 0 }: { p: Product; index?: number }) {
             </span>
           )}
         </div>
-      </Link>
+      </div>
       <div className="flex flex-1 flex-col gap-1 p-3 md:p-4">
         {p.brandName && <span className="text-xs text-muted-foreground" dir="ltr">{p.brandName}</span>}
         <Link href={href} className="line-clamp-2 min-h-[2.8em] text-sm font-bold leading-[1.4] hover:text-accent-ink">

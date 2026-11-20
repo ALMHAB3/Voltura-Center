@@ -59,4 +59,8 @@ describe('Shell header', () => {
     expect(hrefs).toEqual(expect.arrayContaining(['/store', '/track', '/cart']));
     expect(screen.queryByText(/لوحة|admin/i)).toBeNull();
   });
+  it('has no header search on /store, where the page has its own search', () => {
+    renderShell('/store');
+    expect(screen.queryAllByRole('search')).toHaveLength(0);
+  });
 });

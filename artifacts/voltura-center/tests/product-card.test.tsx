@@ -65,6 +65,16 @@ describe('ProductCard', () => {
   });
 });
 
+describe('ProductCard accessibility', () => {
+  it('exposes discount and limited-quantity badges to screen readers', () => {
+    renderCard(product({ stock: 2 }));
+    for (const text of ['كمية محدودة', '-10%']) {
+      const el = screen.getByText(text, { exact: false });
+      expect(el.closest('[aria-hidden="true"]'), text).toBeNull();
+    }
+  });
+});
+
 describe('SectionHeader', () => {
   it('renders eyebrow, an h2 title and an optional "عرض الكل" link', async () => {
     const { SectionHeader } = await import('../src/components/section-header');

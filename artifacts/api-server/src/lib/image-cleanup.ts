@@ -31,7 +31,13 @@ export async function referenced(tx: ImageTransaction, upload: ImageUploadRecord
   const result = await tx.execute(sql`SELECT id FROM public.product_images WHERE
     (${temporaryOnly} = false AND strpos(replace(lower(storage_path),'%2f','/'),${image.toLowerCase()})>0)
     OR strpos(replace(lower(storage_path),'%2f','/'),${upload.objectPath.toLowerCase()})>0 LIMIT 1`);
-  return result.rows.length > 0;
+  if (result.rows.length > 0) return true;
+  // Hero slides and brand logos keep their image paths in storefront settings, not product_images.
+  const settings = await tx.execute(sql`SELECT key FROM public.settings
+    WHERE key IN ('voltura.web.heroSlides','voltura.web.brandLogos') AND (
+      (${temporaryOnly} = false AND strpos(replace(lower(value::text),'%2f','/'),${image.toLowerCase()})>0)
+      OR strpos(replace(lower(value::text),'%2f','/'),${upload.objectPath.toLowerCase()})>0) LIMIT 1`);
+  return settings.rows.length > 0;
 }
 
 export async function runImageCleanup(options: {
