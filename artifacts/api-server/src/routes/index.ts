@@ -8,6 +8,7 @@ import seoRouter from "./seo";
 import storageRouter from "./storage";
 import adminAccessRouter from "./admin-access";
 import announcementsRouter from "./announcements";
+import heroRouter from "./hero";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(seoRouter);
 router.use(storageRouter);
 router.use(adminAccessRouter);
 router.use(announcementsRouter);
+router.use(heroRouter);
 
 export default router;
