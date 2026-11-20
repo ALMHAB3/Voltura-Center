@@ -92,29 +92,29 @@ export default function ProductPage() {
       <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 md:py-10">
         <div className="grid gap-6 md:grid-cols-[1.05fr_.95fr] md:gap-12">
           <div>
-            <div className="product-gallery group relative aspect-square overflow-hidden rounded-[1.4rem] md:rounded-[2rem]">
+            <div className="product-gallery group relative aspect-square overflow-hidden rounded-xl md:rounded-2xl">
               {selectedImage ? <img src={img(selectedImage) ?? ''} alt={name} className="h-full w-full object-contain p-5 md:p-10" /> : <ProductImage p={p} className="h-full w-full" />}
-              {p.discountPercent > 0 && <span className="absolute start-4 top-4 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-white">خصم {p.discountPercent}%</span>}
+              {p.discountPercent > 0 && <span className="absolute start-4 top-4 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">خصم {p.discountPercent}%</span>}
               {gallery.length > 1 && <>
-                <button onClick={() => setImageIndex((i) => (i - 1 + gallery.length) % gallery.length)} aria-label="الصورة السابقة" className="absolute start-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-white/90 shadow-sm"><ChevronRight size={18} /></button>
-                <button onClick={() => setImageIndex((i) => (i + 1) % gallery.length)} aria-label="الصورة التالية" className="absolute end-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-white/90 shadow-sm"><ChevronLeft size={18} /></button>
+                <button onClick={() => setImageIndex((i) => (i - 1 + gallery.length) % gallery.length)} aria-label="الصورة السابقة" className="absolute start-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm"><ChevronRight size={18} /></button>
+                <button onClick={() => setImageIndex((i) => (i + 1) % gallery.length)} aria-label="الصورة التالية" className="absolute end-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm"><ChevronLeft size={18} /></button>
               </>}
               {gallery.length > 1 && <div className="absolute inset-x-0 bottom-4 flex justify-center gap-1.5">{gallery.map((_, i) => <button key={i} onClick={() => setImageIndex(i)} aria-label={`عرض الصورة ${i + 1}`} className={`h-2 rounded-full transition-all ${i === imageIndex ? 'w-6 bg-primary' : 'w-2 bg-foreground/25'}`} />)}</div>}
             </div>
-            {gallery.length > 1 && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">{gallery.map((image, i) => <button key={image} onClick={() => setImageIndex(i)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-white ${i === imageIndex ? 'border-primary' : 'border-border'}`}><img src={img(image) ?? ''} alt="" className="h-full w-full object-contain" /></button>)}</div>}
+            {gallery.length > 1 && <div className="no-scrollbar mt-3 flex gap-2 overflow-x-auto">{gallery.map((image, i) => <button key={image} onClick={() => setImageIndex(i)} className={`h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 bg-card ${i === imageIndex ? 'border-primary' : 'border-border'}`}><img src={img(image) ?? ''} alt="" className="h-full w-full object-contain" /></button>)}</div>}
           </div>
           <div className="flex flex-col md:pt-3">
             <div className="flex flex-wrap gap-2"><span className="rounded-full bg-muted px-3 py-1 text-xs font-bold">{p.categoryNameArabic}</span>{p.brandName && <span dir="ltr" className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{p.brandName}</span>}</div>
             <h1 className="mt-4 font-display text-2xl font-bold leading-tight md:text-4xl" data-testid="text-product-name">{name}</h1>
             <div className="mt-5 flex items-center justify-between gap-4">
               <div className="flex items-baseline gap-3"><span className="font-display text-2xl font-bold md:text-3xl" data-testid="text-product-price">{money(p.price, lang)}</span>{p.discountPercent > 0 && <span className="text-sm text-destructive line-through">{money(p.basePrice, lang)}</span>}</div>
-              <span className={`text-sm font-bold ${out ? 'text-destructive' : 'text-emerald-700'}`} data-testid="text-stock">{out ? 'نفد من المخزون' : 'متوفر'}</span>
+              <span className={`text-sm font-bold ${out ? 'text-destructive' : 'text-primary-ink'}`} data-testid="text-stock">{out ? 'نفد من المخزون' : 'متوفر'}</span>
             </div>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">تُحدّد رسوم التوصيل عند إتمام الطلب</p>
             <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
-              <span className="rounded-full border border-border bg-white px-4 py-2.5">توصيل سريع</span><span className="rounded-full border border-border bg-white px-4 py-2.5">منتجات أصلية</span><span className="rounded-full border border-border bg-white px-4 py-2.5">خدمة عملاء</span>
+              <span className="rounded-full border border-border bg-card px-4 py-2.5">توصيل سريع</span><span className="rounded-full border border-border bg-card px-4 py-2.5">منتجات أصلية</span><span className="rounded-full border border-border bg-card px-4 py-2.5">خدمة عملاء</span>
             </div>
-            {p.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{p.tags.map((s) => <span key={s} className="rounded-full border border-border bg-white px-3 py-1.5 text-xs font-semibold">{tagMap.get(s) ?? s}</span>)}</div>}
+            {p.tags.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{p.tags.map((s) => <span key={s} className="rounded-full border border-border bg-card px-3 py-1.5 text-xs font-semibold">{tagMap.get(s) ?? s}</span>)}</div>}
             {!out && <div className="mt-6 hidden items-center gap-3 md:flex">
               <div className="flex h-12 items-center rounded-full border border-input bg-card">
                 <button onClick={() => changeQty(qty - 1)} disabled={qty === 0} className="flex h-12 w-11 items-center justify-center disabled:opacity-40" aria-label="تقليل الكمية" data-testid="button-qty-minus"><Minus size={16} /></button>
@@ -137,7 +137,7 @@ export default function ProductPage() {
           </div>
         </div>
       </div>
-      {!out && <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-white/95 p-3 shadow-lg backdrop-blur md:hidden">
+      {!out && <div className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-30 rounded-2xl border border-border bg-card/95 p-3 shadow-lg backdrop-blur md:hidden">
         <div className="flex items-center gap-2">
           <button onClick={handleCartAction} className={`${btnPrimary} flex-1`} data-testid="button-add-to-cart-mobile">{qty > 0 ? 'عرض السلة' : 'أضف إلى السلة'} <ShoppingCart size={17} /></button>
           <div className="flex h-11 items-center rounded-full border border-border">

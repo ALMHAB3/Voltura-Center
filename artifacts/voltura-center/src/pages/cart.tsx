@@ -59,7 +59,7 @@ export default function CartPage() {
               {cartQuery.isError && <p className="mt-2 text-sm text-accent" role="alert">{t('تعذر تحديث الأسعار والمخزون.', 'Could not refresh prices and stock.')}</p>}
               <div className="mt-4 flex gap-2">
                 {!unavailable && !cartQuery.isError && !cartQuery.isFetching ? <Link href="/checkout" className={`${btnPrimary} flex-1`} data-testid="link-checkout">{t('متابعة إلى إتمام الشراء', 'Proceed to Checkout')}</Link> : <button disabled className={`${btnPrimary} flex-1`} data-testid="button-checkout-unavailable">{t('جارٍ مراجعة السلة', 'Reviewing cart')}</button>}
-                <button onClick={clear} className={`${btnDark} border border-white/20 bg-transparent text-background`} data-testid="button-clear-cart">{t('تفريغ السلة', 'Clear cart')}</button>
+                <button onClick={clear} className={`${btnDark} border border-background/20 bg-transparent text-background`} data-testid="button-clear-cart">{t('تفريغ السلة', 'Clear cart')}</button>
               </div>
             </div>
           </>

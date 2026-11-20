@@ -7,6 +7,7 @@ import { Route, Switch, useLocation, Router as WouterRouter } from 'wouter';
 import { SupabaseAuthProvider, useAuth } from '@/lib/supabase-auth';
 import { LangProvider, useLang } from '@/lib/i18n';
 import { CartProvider } from '@/lib/cart';
+import { ThemeProvider } from '@/lib/theme';
 const Home = lazy(() => import('@/pages/home'));
 const StorePage = lazy(() => import('@/pages/store'));
 const ProductPage = lazy(() => import('@/pages/product'));
@@ -122,6 +123,7 @@ function SupabaseProviderWithRoutes() {
 
 function App() {
   return (
+    <ThemeProvider>
     <LangProvider>
       <CartProvider>
         <WouterRouter base={basePath}>
@@ -129,6 +131,7 @@ function App() {
         </WouterRouter>
       </CartProvider>
     </LangProvider>
+    </ThemeProvider>
   );
 }
 

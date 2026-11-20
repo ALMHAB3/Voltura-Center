@@ -109,18 +109,18 @@ export default function CheckoutPage() {
               <h1 className="font-display text-2xl font-bold">{t('تم استلام طلبك بنجاح', 'Your order was received')}</h1>
               <p className="mt-1 text-sm text-background/70">{t('أُرسل طلبك إلى فريق المتجر وسيتواصلون معك للتأكيد.', 'Your order was sent to the store team, who will contact you to confirm.')}</p>
             </div>
-            <div className="rounded-2xl bg-white/10 p-4">
+            <div className="rounded-2xl bg-background/10 p-4">
               <div className="font-mono text-xs tracking-widest text-primary">{t('رقم تتبع الطلب', 'ORDER TRACKING ID')}</div>
               <div className="mt-1 font-mono text-3xl font-bold tracking-wider" dir="ltr" data-testid="text-tracking-id">{placed.orderNumber}</div>
               <button type="button" onClick={copy} className="mt-2 inline-flex cursor-pointer items-center gap-1.5 text-xs font-bold text-primary">{copied ? <Check size={14} /> : <Copy size={14} />}{copied ? t('تم النسخ', 'Copied') : t('نسخ الرقم', 'Copy ID')}</button>
             </div>
             <div className="flex justify-between text-sm"><span className="text-background/70">{t('الإجمالي', 'Total')}</span><span className="font-bold">{money(placed.totalPrice, lang)}</span></div>
             <div className="flex justify-between text-sm"><span className="text-background/70">{t('طريقة الدفع', 'Payment')}</span><span className="font-bold">{t(...PAYMENT[placed.paymentMethod]!)}</span></div>
-            {placed.paymentMethod === 'bank_transfer' && <p className="rounded-xl bg-white/10 p-3 text-xs text-background/80">{t('سنتواصل معك عبر واتساب على رقم هاتفك لتزويدك بتفاصيل التحويل قبل تجهيز الطلب.', 'We will contact you on WhatsApp, on the phone number you entered, with the transfer details before preparing your order.')}</p>}
+            {placed.paymentMethod === 'bank_transfer' && <p className="rounded-xl bg-background/10 p-3 text-xs text-background/80">{t('سنتواصل معك عبر واتساب على رقم هاتفك لتزويدك بتفاصيل التحويل قبل تجهيز الطلب.', 'We will contact you on WhatsApp, on the phone number you entered, with the transfer details before preparing your order.')}</p>}
             <p className="text-xs text-background/60">{t('احتفظ بهذا الرقم لمتابعة حالة طلبك.', 'Keep this ID to follow your order status.')}</p>
             <div className="flex flex-col gap-2">
               <Link href={`/track?q=${placed.orderNumber}`} className={btnPrimary} data-testid="link-track-order">{t('تتبع الطلب', 'Track order')}</Link>
-              <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={`${btnGhost} border-white/30 text-background hover:bg-white/10`}><FaWhatsapp size={17} /> {t('تواصل عبر واتساب', 'Message us on WhatsApp')}</a>
+              <a href={WA_LINK} target="_blank" rel="noopener noreferrer" className={`${btnGhost} border-background/30 bg-transparent text-background hover:bg-background/10`}><FaWhatsapp size={17} /> {t('تواصل عبر واتساب', 'Message us on WhatsApp')}</a>
               <Link href="/store" className="pt-1 text-sm text-background/70 underline">{t('متابعة التسوق', 'Continue shopping')}</Link>
             </div>
           </div>
@@ -191,7 +191,7 @@ export default function CheckoutPage() {
               <li key={l.productId} className="flex justify-between gap-3"><span className="min-w-0">{l.quantity} × {lang === 'ar' ? l.nameArabic : l.nameEnglish}</span><span className="shrink-0 font-mono">{(l.price * l.quantity).toLocaleString('en-US')}</span></li>
             ))}
           </ul>
-          <div className="mt-4 flex items-center justify-between border-t border-white/15 pt-4">
+          <div className="mt-4 flex items-center justify-between border-t border-background/15 pt-4">
             <span className="text-background/70">{t('الإجمالي', 'Total')}</span>
             <span className="font-display text-2xl font-bold text-primary" data-testid="text-checkout-total">{money(total, lang)}</span>
           </div>

@@ -99,11 +99,11 @@ function SwitchRow({ checked, onChange, label, id }: {
       className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-4 rounded-xl px-3 text-start transition-colors hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
     >
       <span className="text-sm">{label}</span>
-      <span dir="ltr" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-[#e4e1dc]'}`}>
+      <span dir="ltr" className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-[hsl(var(--border))]'}`}>
         <motion.span
           animate={{ x: checked ? 20 : 2 }}
           transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-          className="absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm"
+          className="absolute top-1 h-4 w-4 rounded-full bg-card shadow-sm"
         />
       </span>
     </button>
@@ -138,7 +138,7 @@ function FilterSection({
         <span className="flex items-center gap-2 font-display text-base font-bold">
           {title}
           {count !== undefined && count > 0 && (
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-white">{count}</span>
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground">{count}</span>
           )}
         </span>
         {expanded ? <ChevronUp size={17} className="text-muted-foreground" /> : <ChevronDown size={17} className="text-muted-foreground" />}
@@ -265,11 +265,11 @@ export function FilterDrawer({
             transition={{ type: 'spring', stiffness: 380, damping: 38 }}
             className="absolute inset-y-0 end-0 flex w-[92vw] max-w-[30rem] flex-col border-s border-border bg-background shadow-2xl"
           >
-            <header className="flex min-h-[5.1rem] shrink-0 items-center justify-between gap-4 border-b border-border bg-white px-5">
+            <header className="flex min-h-[5.1rem] shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-5">
               <h2 id="filter-drawer-title" className="flex items-center gap-2 font-display text-xl font-bold">
                 <SlidersHorizontal size={19} className="text-primary" />
                 {t('فلترة', 'Filters')}
-                {appliedCount > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs text-white">{appliedCount}</span>}
+                {appliedCount > 0 && <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 font-mono text-xs text-primary-foreground">{appliedCount}</span>}
               </h2>
               <button
                 ref={closeRef}
@@ -339,12 +339,12 @@ export function FilterDrawer({
                     />
                   </div>
                   <div className="flex items-center gap-2" dir="rtl">
-                    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-white px-3">
+                    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3">
                       <span className="shrink-0 text-xs text-muted-foreground">من</span>
                       <input className={`${inputCls} min-w-0 border-0 bg-transparent px-0 text-sm focus-visible:ring-0`} inputMode="numeric" value={minText} onChange={(event) => setMinText(event.target.value.replace(/\D/g, ''))} placeholder="0" aria-label="السعر من" data-testid="input-min-price" />
                       <span className="shrink-0 text-xs text-muted-foreground">دينار</span>
                     </label>
-                    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-white px-3">
+                    <label className="flex min-w-0 flex-1 items-center gap-2 rounded-xl border border-input bg-card px-3">
                       <span className="shrink-0 text-xs text-muted-foreground">إلى</span>
                       <input className={`${inputCls} min-w-0 border-0 bg-transparent px-0 text-sm focus-visible:ring-0`} inputMode="numeric" value={maxText} onChange={(event) => setMaxText(event.target.value.replace(/\D/g, ''))} placeholder={String(PRICE_MAX)} aria-label="السعر إلى" data-testid="input-max-price" />
                       <span className="shrink-0 text-xs text-muted-foreground">دينار</span>
@@ -389,7 +389,7 @@ export function FilterDrawer({
               {tags.isError && <div role="alert" className="py-4 text-sm text-muted-foreground">تعذّر تحميل المواصفات</div>}
             </div>
 
-            <footer className="flex shrink-0 gap-3 border-t border-border bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+            <footer className="flex shrink-0 gap-3 border-t border-border bg-card p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
               <button
                 type="button"
                 onClick={() => {

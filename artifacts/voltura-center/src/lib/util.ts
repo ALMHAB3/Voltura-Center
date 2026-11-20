@@ -14,13 +14,13 @@ import {
 } from '@workspace/api-client-react';
 
 export const btnPrimary =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-primary text-primary-foreground font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:brightness-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-primary text-primary-foreground font-bold px-5 h-11 text-sm shadow-[var(--shadow-primary)] transition active:scale-[.97] hover:brightness-95 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnDark =
-  'inline-flex items-center justify-center gap-2 rounded-full bg-foreground text-background font-bold px-5 h-11 text-sm transition active:scale-[.96] hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-lg bg-foreground text-background font-bold px-5 h-11 text-sm transition active:scale-[.97] hover:opacity-90 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const btnGhost =
-  'inline-flex items-center justify-center gap-2 rounded-full border border-foreground/25 bg-transparent font-semibold px-5 h-11 text-sm transition active:scale-[.96] hover:bg-foreground/5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
+  'inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-card font-bold px-5 h-11 text-sm transition active:scale-[.97] hover:bg-foreground/5 disabled:opacity-40 disabled:pointer-events-none cursor-pointer';
 export const inputCls =
-  'h-11 w-full rounded-xl border border-input bg-card px-3.5 text-sm outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/15';
+  'h-11 w-full rounded-lg border border-input bg-card px-3.5 text-sm outline-none transition focus:border-foreground focus:ring-2 focus:ring-foreground/15';
 
 export function invalidateAll(qc: QueryClient) {
   const keys = [
