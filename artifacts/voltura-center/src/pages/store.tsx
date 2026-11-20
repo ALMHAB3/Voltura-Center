@@ -20,6 +20,7 @@ export default function StorePage() {
   const [filters, setFilters] = useState<Filters>(() => ({
     ...emptyFilters,
     categoryIds: initial.getAll('categoryIds').length ? initial.getAll('categoryIds') : initial.get('category') ? [initial.get('category') as string] : [],
+    brandIds: initial.getAll('brandIds').length ? initial.getAll('brandIds') : initial.get('brand') ? [initial.get('brand') as string] : [],
     trending: initial.get('trending') === 'true',
   }));
   const [sort, setSort] = useState<SortKey>((initial.get('sort') as SortKey) || 'featured');

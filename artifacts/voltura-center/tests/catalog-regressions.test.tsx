@@ -21,7 +21,7 @@ vi.mock('../src/components/product-card',()=>({
 }));
 vi.mock('../src/components/filter-drawer',()=>({
   FilterDrawer:()=>null,activeCount:()=>0,emptyFilters:{},
-  toParams:(_filters:unknown,params:unknown)=>params,
+  toParams:(filters:{brandIds?:string[]},params:object)=>filters.brandIds?.length?{...params,brandIds:filters.brandIds}:params,
 }));
 vi.mock('../src/lib/util',()=>({
   btnDark:'',inputCls:'',useSeo:()=>{},useDebounced:(value:unknown)=>value,
@@ -58,4 +58,14 @@ describe('catalog regression fixes',()=>{
     expect(calls[calls.length-1]?.[0]?.offset).toBe(120);
     client.clear();
   },10000);
+  it('opens the store filtered by brand from a ?brand= link',async()=>{
+    vi.mocked(listProducts).mockResolvedValue({items:[],total:0});
+    window.history.replaceState(null,'','/store?brand=7');
+    const client=new QueryClient({defaultOptions:{queries:{retry:false}}});
+    render(<QueryClientProvider client={client}><LangProvider><StorePage/></LangProvider></QueryClientProvider>);
+    await waitFor(()=>expect(vi.mocked(listProducts)).toHaveBeenCalled());
+    expect(vi.mocked(listProducts).mock.calls[0]?.[0]?.brandIds).toEqual(['7']);
+    window.history.replaceState(null,'','/');
+    client.clear();
+  });
 });
