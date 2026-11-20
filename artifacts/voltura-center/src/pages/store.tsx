@@ -42,8 +42,8 @@ export default function StorePage() {
   return (
     <Shell>
       <PageTitle eyebrow={t('تسوّق حسب القسم', 'CATALOG')} title={t('المتجر', 'The Store')} sub="ابحث عن القطعة التي تكمل تجهيزتك." />
-      <div className="mx-auto max-w-6xl px-4">
-        <div className="sticky top-16 z-30 -mx-4 flex gap-2 rounded-b-2xl bg-background/95 px-4 py-3 backdrop-blur md:top-[4rem]">
+      <div className="mx-auto max-w-7xl px-4">
+        <div className="sticky top-16 z-30 -mx-4 flex gap-2 rounded-b-2xl bg-background/95 px-4 py-3 backdrop-blur md:top-[6.875rem]">
           <div className="relative flex-1">
             <Search size={17} className="absolute start-3.5 top-3.5 text-muted-foreground" />
             <input

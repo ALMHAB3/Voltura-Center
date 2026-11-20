@@ -89,7 +89,7 @@ export default function ProductPage() {
 
   return (
     <Shell>
-      <div className="mx-auto max-w-6xl px-4 pt-5 pb-28 md:py-10">
+      <div className="mx-auto max-w-7xl px-4 pt-5 pb-28 md:py-10">
         <div className="grid gap-6 md:grid-cols-[1.05fr_.95fr] md:gap-12">
           <div>
             <div className="product-gallery group relative aspect-square overflow-hidden rounded-xl md:rounded-2xl">
