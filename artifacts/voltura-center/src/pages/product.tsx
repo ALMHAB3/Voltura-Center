@@ -7,6 +7,7 @@ import { ProductImage } from '@/components/product-card';
 import { useLang, money, img } from '@/lib/i18n';
 import { useCart } from '@/lib/cart';
 import { btnDark, btnPrimary, useSeo } from '@/lib/util';
+import { productBadges } from '@/lib/product-badges';
 
 export default function ProductPage() {
   const { id = '' } = useParams<{ id: string }>();
@@ -94,7 +95,7 @@ export default function ProductPage() {
           <div>
             <div className="product-gallery group relative aspect-square overflow-hidden rounded-xl md:rounded-2xl">
               {selectedImage ? <img src={img(selectedImage) ?? ''} alt={name} className="h-full w-full object-contain p-5 md:p-10" /> : <ProductImage p={p} className="h-full w-full" />}
-              {p.discountPercent > 0 && <span className="absolute start-4 top-4 rounded-full bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">خصم {p.discountPercent}%</span>}
+              {productBadges(p).discount && <span className="absolute start-4 top-4 rounded-md bg-accent px-3 py-1.5 text-xs font-bold text-accent-foreground">خصم {productBadges(p).discount}%</span>}
               {gallery.length > 1 && <>
                 <button onClick={() => setImageIndex((i) => (i - 1 + gallery.length) % gallery.length)} aria-label="الصورة السابقة" className="absolute start-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm"><ChevronRight size={18} /></button>
                 <button onClick={() => setImageIndex((i) => (i + 1) % gallery.length)} aria-label="الصورة التالية" className="absolute end-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-card/90 shadow-sm"><ChevronLeft size={18} /></button>
@@ -107,7 +108,7 @@ export default function ProductPage() {
             <div className="flex flex-wrap gap-2"><span className="rounded-full bg-muted px-3 py-1 text-xs font-bold">{p.categoryNameArabic}</span>{p.brandName && <span dir="ltr" className="rounded-full bg-muted px-3 py-1 text-xs font-semibold">{p.brandName}</span>}</div>
             <h1 className="mt-4 font-display text-2xl font-bold leading-tight md:text-4xl" data-testid="text-product-name">{name}</h1>
             <div className="mt-5 flex items-center justify-between gap-4">
-              <div className="flex items-baseline gap-3"><span className="font-display text-2xl font-bold md:text-3xl" data-testid="text-product-price">{money(p.price, lang)}</span>{p.discountPercent > 0 && <span className="text-sm text-destructive line-through">{money(p.basePrice, lang)}</span>}</div>
+              <div className="flex items-baseline gap-3"><span className="font-display text-2xl font-bold md:text-3xl" data-testid="text-product-price">{money(p.price, lang)}</span>{productBadges(p).discount && <span className="text-sm text-muted-foreground line-through">{money(p.basePrice, lang)}</span>}</div>
               <span className={`text-sm font-bold ${out ? 'text-destructive' : 'text-primary-ink'}`} data-testid="text-stock">{out ? 'نفد من المخزون' : 'متوفر'}</span>
             </div>
             <p className="mt-3 text-sm leading-7 text-muted-foreground">تُحدّد رسوم التوصيل عند إتمام الطلب</p>

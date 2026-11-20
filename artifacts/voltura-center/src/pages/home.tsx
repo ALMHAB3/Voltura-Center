@@ -37,7 +37,7 @@ export default function Home() {
 
   return (
     <Shell>
-      <section className="mx-auto grid max-w-7xl gap-3 px-4 pt-4 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-4 md:pt-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <section className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)] gap-3 px-4 pt-4 md:grid-cols-[minmax(0,1fr)_17rem] md:gap-4 md:pt-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
         {slides.isLoading
           ? <div className="skel aspect-[4/3] md:aspect-[2/1]" />
           : slideList.length ? <HeroSlider slides={slideList} /> : <FallbackHero />}

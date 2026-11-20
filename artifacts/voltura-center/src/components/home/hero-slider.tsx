@@ -85,7 +85,7 @@ export function HeroSlider({ slides }: { slides: HeroSlide[] }) {
                       {...(i === 0 ? { fetchPriority: 'high' as const } : { loading: 'lazy' as const })} />
                   )}
                   <div className={shade} />
-                  <div className="relative flex h-full flex-col justify-end gap-3 p-6 md:max-w-xl md:justify-center md:p-10">
+                  <div className="relative flex h-full flex-col justify-end gap-3 p-6 pb-10 md:max-w-2xl md:justify-center md:px-20 md:py-10">
                     <Heading className="font-display text-3xl leading-[1.15] md:text-5xl">{slide.titleArabic}</Heading>
                     {slide.subtitleArabic && <p className="max-w-md text-sm text-secondary-foreground/85 md:text-base">{slide.subtitleArabic}</p>}
                     {slide.linkUrl && (
